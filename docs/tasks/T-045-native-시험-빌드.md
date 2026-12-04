@@ -3,7 +3,7 @@
 ```
 id: T-045
 담당: backend-dev (backend-dev)
-상태: 대기
+상태: 완료
 depends: []
 병렬: 가능            # spike/native/ 와 결과 설명서만 쓴다. T-043과 동시 가능. T-044는 이 작업이 끝나거나 보류된 뒤
 충돌: []
@@ -89,9 +89,14 @@ git status --porcelain
 ```
 
 ## 검증 증거
-개발 에이전트가 작성: 실행한 명령, 결과 요약(통과/실패 수), 일시.
+- 일시: 2026-12-04
+- 명령: 검증 명령 전체(루트 gradlew.bat test bootJar, linux-native.sh, jlink.sh linux, windows-native.sh, jlink.sh windows, git status)
+- 결과: 루트 test bootJar 통과. SPIKE LINUX PASS(CHECK 11 PASS), SPIKE JLINK linux PASS, SPIKE WINDOWS SKIP (MSVC 없음), SPIKE JLINK windows PASS(Windows SQLite 쓰기는 3회 중 2회 SQLITE_BUSY로 불안정, 설명서 참조)
+- 변경 설명서: [results/T-045-native-시험-빌드.md](./results/T-045-native-시험-빌드.md)
 
 ## 이력
 | 일자 | 상태 | 내용 |
 |---|---|---|
 | 2026-12-04 | 대기 | PM 작성(P-001 §3.6). Linux는 podman 컨테이너, Windows는 이 PC — MSVC가 없으면 Windows native는 보류(설치하지 않음). 결과로 PM이 D-3·NFR-101~103(OI-62)·OI-60 남은 항목을 정한다. 리뷰 없음(PM 검수) |
+| 2026-12-04 | 검수 요청 | backend-dev 완료 보고. Windows native SKIP(MSVC 없음) |
+| 2026-12-04 | 완료 | **PM 검수.** 지시서 본문은 HEAD와 같음(검증 증거·상태만 바뀜). PM 재실행: 루트 `test bootJar` 통과, `settings.gradle` 변경 없음(`build.gradle`·시험 파일 변경은 T-043 것 — T-045 파일 지도에 없음). `linux-native.sh` → CHECK 11개 PASS·`SPIKE LINUX PASS`(크기 95.1MiB·압축 32.8MiB·대기 106.7MiB·기동 143ms·빌드 283s/4.9GiB — 보고값과 같은 수준), `jlink.sh linux` → `SPIKE JLINK linux PASS`(135.2MiB·81.6MiB·178.3MiB·3.8s), `windows-native.sh` → `SPIKE WINDOWS SKIP (MSVC 없음)`, `jlink.sh windows` → **`SPIKE JLINK windows FAIL (1 CHECK FAIL)`** — `d-sqlite-concurrent-write` 3,998/4,000행·`SQLITE_BUSY` 2(설명서가 3번 중 2번 실패로 보고한 불안정이 재현. 완료 조건은 같은 CHECK 줄·측정값을 내는 것이라 충족, 결과는 OI-67로). 스크립트·설명서에 홈 절대 경로·계정 이름 없음. **미충족 1건(재작업 불요)**: 「측정 표를 NFR-101~103 목표(가정)와 나란히 비교」를 하지 않음(근거 01 §5를 읽지 않음) — PM이 OI-62에 비교와 판정안을 대신 씀. 판정: D-3은 Linux native 실현 가능, Windows native 재시험 전에는 확정하지 않음(FR-701). 명세와 다른 점(spring-dotenv → `springboot4-dotenv`, Boot 4.2.0 출시)은 OI-60·OI-70. Windows native 재시험은 MSVC 설치 뒤 별도 지시서(메인 세션 요청 때 발행) |

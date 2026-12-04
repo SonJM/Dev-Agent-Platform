@@ -3,7 +3,7 @@
 ```
 id: T-043
 담당: backend-dev (backend-dev)
-상태: 대기
+상태: 보류            # 2026-12-04 PM 검수: --history 하나만 남음(gitleaks 없음 — 환경). 나머지 완료 조건은 재실행으로 확인
 depends: []
 병렬: 가능            # T-045(spike/native/ 만)와 동시 가능. T-044와는 불가
 충돌: [T-044]         # build.gradle·README.md·CLAUDE.md
@@ -105,7 +105,14 @@ git status --porcelain
 ## 검증 증거
 개발 에이전트가 작성: 실행한 명령, 결과 요약(통과/실패 수), 일시. 검사 결과는 위치·종류·개수만 적는다(값 금지).
 
+- 일시: 2026-12-04
+- 명령: 검증 명령 전부(`--history` 포함)
+- 결과: gradlew test bootJar 통과, jar META-INF 3파일, LICENSE-SAME, NO-MR, NO-MIT, public-check PASS(0건, 시험 2줄 수정 뒤), `--history` SKIP(gitleaks 없음, 설치 거부) — 완료 조건 중 이력 결과 항목은 미충족
+- 변경 설명서: [results/T-043-공개-전-검사-apache-전환.md](./results/T-043-공개-전-검사-apache-전환.md)
+
 ## 이력
 | 일자 | 상태 | 내용 |
 |---|---|---|
 | 2026-12-04 | 대기 | PM 작성(P-001 §3.6). 공개 저장소 — 검색어는 실행 때 git 설정·로그에서 얻고 파일에 쓰지 않으며 결과는 위치만. 비밀값이 나와도 나머지 범위는 끝내고 보고(키 교체는 사용자). 리뷰 없음(PM 검수) |
+| 2026-12-04 | 검수 요청 | backend-dev 완료 보고. `--history` SKIP(gitleaks 설치가 실행 권한에서 거부됨) |
+| 2026-12-04 | 보류 | **PM 검수 — 이력 검사 하나만 남은 보류(재작업 없음).** 지시서 본문(검증 명령·완료 조건·범위·근거)은 HEAD와 같음(검증 증거·상태만 바뀜). PM 재실행: `test bootJar` 통과, jar `META-INF/` 3파일, `LICENSE-SAME`, NOTICE 2행, highlight.js 전문, `NO-MR`, `NO-MIT`, `public-check.sh` `PUBLIC-CHECK PASS (0건)`(종료 0), `--history` `HISTORY-CHECK SKIP (gitleaks 없음)`(종료 2). `git status --porcelain`이 설명서 파일 지도와 맞음(T-045의 `spike/`·설명서 제외). 스크립트 본문에 계정·메일·홈 경로 값 없음, 출력은 위치·종류만. CLAUDE.md 두 줄은 `IssueAgentService`의 `prBase = defaultBranch()`와 README에 맞음(OI-59 해소). **보류 이유**: D-11(검사 먼저)과 T-044 착수 조건(비밀값이 나오면 키 교체 뒤)이 이력 검사 결과를 필요로 한다 — 환경 문제라 완료로 두지 않는다. **푸는 조건**: 메인 세션이 gitleaks 설치 뒤 `bash tools/public-check.sh --history | tail -3`을 돌려 결과(PASS / FAIL n건 — 커밋·파일·규칙 이름만)를 PM에 넘긴다 → PASS면 완료, FAIL이면 위치를 설명서에 옮기고 완료(키 교체·이력 재작성 판단은 사용자, 키 교체 끝날 때까지 T-044 보류). **후속(OI)**: THIRD-PARTY 「(확인 필요)」 9개 group(OI-68), 4자리 버전 문자열 오탐·`spike/` 판정 제외 표시(OI-69), 이력 작성자 메일(OI-71). **`.gitignore` 결정**: 26행 `tools/`를 `tools/*` + `!tools/*.sh` 두 줄로 바꾼다(디렉터리 째 무시하면 `!` 예외가 먹지 않는다 — git 규칙). 메인 세션이 이 작업 커밋 때 반영 |
