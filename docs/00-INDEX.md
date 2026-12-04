@@ -1,7 +1,7 @@
 # Dev Agent — 개발 문서
 
 > 개인 개발 서버 한 대에서 도는 에이전트 운용 플랫폼(GitHub 이슈 수정 에이전트 · 리서치 · 루틴 · 알림)으로의 전환(2.0) 문서 세트
-> 버전 2.34 · 2026-12-01 · 상태: Draft · 작성자: PM 에이전트
+> 버전 2.35 · 2026-12-04 · 상태: Draft · 작성자: PM 에이전트
 
 이 문서 세트는 **1.12.0 → 2.0 전환에 필요한 범위만** 다룬다. 현재 기능의 상세 설명은 저장소 루트의 `README.md`, 작업 규칙과 함정은 `CLAUDE.md`가 기준이다. 전환이 끝난 단계부터 이 문서가 기준이 된다.
 
@@ -20,7 +20,7 @@
 | 07 | [테스트 계획서](./07-test-plan.md) | 전략, TC, 추적표, 핵심 TC 묶음 | QA, 전원 |
 
 - 진행 현황: [tasks/BOARD.md](./tasks/BOARD.md)
-- 변경 제안: `proposals/` (아직 없음)
+- 변경 제안: `proposals/` — [P-001 Linux 오픈소스 배포](./proposals/P-001-linux-오픈소스-배포.md)(리뷰 중)
 - 개발 결과 보고: `reports/` (아직 없음)
 - `images/`: README 화면 캡처(이 문서 세트와 무관, 그대로 둔다)
 
@@ -147,6 +147,9 @@
 | OI-57 | (2026-12-01 T-041 typescript-reviewer M2 — 기록, 지시서 발행 금지) **Diff 「모두 펼치기」 때 문법 강조 총량에 상한이 없다**: 파일당 문턱(2,000줄·200,000자)만 있어, 문턱 바로 아래 파일 수십 개를 한 번에 펼치면 화면이 수 초 멈출 수 있다. 06 ④ 위반은 아니다(관찰). 선택지: ① 「모두 펼치기」 누적 강조 줄 수 상한(상수) — 넘는 파일은 평문 + 표시 ② 펼친 파일을 차례로(프레임마다 하나씩) 칠한다 ③ 그대로 둔다(실사용 diff에서 드묾) | `static/agent.html` `dfAll`·`hlPrepare`, 06 §3.3 「Diff 문법 강조」 ④ | 사용자가 정할 때(실사용에서 멈춤이 보이면) | 미결 |
 | OI-58 | (2026-12-01 T-041 qa 핵심 묶음에서 발견 — T-041 무관 기존 결함, 기록, 지시서 발행 금지) **390px 홈이 가로로 넘친다(`scrollWidth` 404, 07 TC-024 실패)**: 홈 「주의할 것」의 연동 이상 알림 줄(`home.html` 141행 `badPorts` callout) 오른쪽 「연동 확인」 링크가 화면 밖으로 밀린다. 원인(PM 확인): 메신저 없음 어댑터의 상태 요약 문구 「메신저 미연결 — 알림·확인은 화면에서만. PLATFORM_MESSENGER=telegram 과 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID 를 넣으면 연결」(`messenger/none/NoMessengerAdapter.health`, T-013 2.5.0 `3b3ee4c`에서 추가)에 끊을 곳 없는 긴 낱말이 있고, callout이 줄바꿈(`overflow-wrap`)을 하지 않는다. qa 기준 기록(11-30 11:14)은 T-013 이전이라 통과했다. `home.html`·`ui.css`는 그 뒤 바뀌지 않았고 T-041은 `agent.html`·`vendor/`만 바꿨다. 메신저를 설정하지 않은 설치(기본값)는 휴대폰에서 홈을 열면 항상 보인다. 선택지: ① 작은 frontend-dev 지시서 — callout 글에 `overflow-wrap:anywhere`(또는 `min-width:0`)와 링크 줄바꿈 허용(patch) ② 문구를 짧게(백엔드, 설정 키 안내는 Doctor에만) ③ ①+② ④ OI-40·56과 묶어 상단바·좁은 화면 정리 때 함께 | `static/home.html` 141행, `ui.css` `.callout`, `messenger/none/NoMessengerAdapter`, [T-041 qa 보고서](./tasks/results/T-041-diff-문법-강조-qa.md) 「실패」 1행 | 사용자가 정할 때 | 미결 |
 | OI-59 | (2026-12-01 T-042 설명서 제안 — 범위 밖, 기록, 지시서 발행 금지) **CLAUDE.md에 GitLab 시절 표기가 남아 있다**: 11행 이슈 에이전트 줄 「Draft MR(→develop)」, 88행 브랜치 컨벤션 「일반은 develop 기준→develop MR, hotfix 는 main 기준」. README(T-042)는 「저장소 기본 브랜치에서 분기해 기본 브랜치로 Draft PR(hotfix 도 같음)」로 적혀 있어 서로 다르다. CLAUDE.md는 에이전트 세션(플랫폼 관리 포함)이 읽는 규칙이라 틀린 컨벤션이 작업에 섞일 수 있다. 선택지: ① 2.7.4 커밋 전에 메인 세션이 두 줄을 README 기준으로 고침(코드 확인: `issue.convention`·`GitHubClient`) ② 다음 문서 정리 때 | `CLAUDE.md` 11·88행, `README.md` 「브랜치·커밋 컨벤션」 | 사용자가 정할 때 | 미결 |
+| OI-60 | (2026-12-04 P-001 가정) **공식 문서 버전 확인 필요**: P-001 §1.3 표의 내용을 공식 문서로 확인하지 못했다(PM 실행에 웹 문서 도구 없음). ① Spring Boot native 지원 범위와 `@ConditionalOnProperty`가 빌드 때 평가되는 제약 ② Spring Boot 3.3.x 지원 종료 여부와 올릴 버전(3.5.x/4.0.x) ③ sqlite-jdbc GraalVM 지원 시작 버전(3.40.1.0으로 알고 있음) ④ mybatis-spring-boot-starter native 공식 지원 여부 ⑤ Spring Data JDBC의 SQLite Dialect 유무 ⑥ Claude Code CLI의 Node 없는 설치 방법 | [P-001 §1.3](./proposals/P-001-linux-오픈소스-배포.md) | P-001 결정 전(리뷰 또는 메인 세션 확인) | 미결 |
+| OI-61 | (2026-12-04 P-001 가정) **배포 이름 충돌 확인**: `dev-agent`·`devagent`·`dev-agent-platform`이 Debian/Ubuntu·Fedora·AUR·Homebrew 패키지, `/usr/bin` 명령, systemd unit, Maven groupId와 겹치는지 확인하지 않았다. 확인 방법은 P-001 §3.2 | [P-001 §3.1 D-1·D-2](./proposals/P-001-linux-오픈소스-배포.md) | 이름 결정 전(①단계 착수 전) | 미결 |
+| OI-62 | (2026-12-04 P-001 가정) **3.0.0 목표 수치 미실측**: 실행 파일 ≤ 100MB·압축 패키지 ≤ 35MB·대기 메모리 ≤ 80MB·기동 ≤ 1초는 추정이다. native 스파이크(P-001 §1.2 ③, D-9)에서 실측해 NFR-101~103 값을 확정한다. 스파이크가 실패하면 D-3 b(jlink)로 목표를 다시 잡는다 | [P-001 §1.1](./proposals/P-001-linux-오픈소스-배포.md) | native 스파이크 뒤 | 미결 |
 
 ---
 
@@ -209,4 +212,5 @@
 | 2026-12-01 | 2.32 | T-041 qa 판정 — 완료(TC-039 통과, 07 0.51 ⑨ 기대를 Diff 블록 단위로 좁힘). qa FAIL 2건은 T-041 무관: 1440 페이지 폭 2px → OI-56 보강(실측·Pretendard vendoring 질문), TC-024 390px 홈 404px → OI-58 등록(T-013 연동 문구 + callout 줄바꿈 없음). 04 0.24 §8 세션 시드 실행 명령 |
 | 2026-12-01 | 2.33 | T-042 PM 검수 반려(R1: README 358행 MR 잔재 한 곳). 설명서 제안 → OI-59 등록(CLAUDE.md MR·develop 표기 잔재) |
 | 2026-12-01 | 2.34 | T-042 재검수 통과(R1 반영, README MR 0건) → 완료. 다음: 2.7.4 커밋(T-041·T-042) → 서버 반영 |
+| 2026-12-04 | 2.35 | P-001(Linux 오픈소스 배포 — SQLite·`JdbcClient`·native image·패키징·설치 점검, 3.0.0) 제안서 작성(리뷰 중, 지시서 없음). OI-60(공식 문서 확인)·OI-61(이름 충돌)·OI-62(목표 수치 실측) 등록 |
 
