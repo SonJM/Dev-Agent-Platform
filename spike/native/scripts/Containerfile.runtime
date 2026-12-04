@@ -1,0 +1,8 @@
+# 작은 실행용 이미지(glibc 계열): git(ⓒ)·curl(측정)만 추가
+FROM docker.io/library/debian:bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+ADD app.tar /opt/spike/
+COPY checks.sh /opt/spike/checks.sh
+RUN chmod -R a+x /opt/spike

@@ -1,0 +1,2 @@
+// 독립 시험 프로젝트: 루트 settings.gradle 에 포함하지 않는다 (T-045)
+rootProject.name = 'spike'
