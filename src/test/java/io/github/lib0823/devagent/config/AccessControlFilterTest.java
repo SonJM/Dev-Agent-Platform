@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AccessControlFilterTest {
 
     private static final int PORT = 8777;
-    private static final String SERVE = "https://host.example.ts.net:8443";
+    private static final String SERVE = "https://host.example.com:8443";
 
     private static AccessControlFilter filter(AccessProperties props) {
         return new AccessControlFilter(props, PORT);
@@ -64,7 +64,7 @@ class AccessControlFilterTest {
     @Test
     void TC002_nullOriginStringAndLookalikeAreRejected() throws Exception {
         AccessControlFilter f = filter(new AccessProperties(SERVE));
-        for (String o : new String[]{"null", "http://127.0.0.1:9999", "http://localhost", SERVE + "/", "https://host.example.ts.net:8443.evil.com"}) {
+        for (String o : new String[]{"null", "http://127.0.0.1:9999", "http://localhost", SERVE + "/", "https://host.example.com:8443.evil.com"}) {
             MockHttpServletResponse rs = new MockHttpServletResponse();
             MockFilterChain chain = run(f, req("POST", "/api/skills", o), rs);
             assertEquals(403, rs.getStatus(), o);

@@ -42,6 +42,10 @@ dependencies {
 
 tasks.named('bootJar') {
     archiveFileName = 'dev-agent.jar'
+    // 법적 고지(NFR-602): 배포 jar 의 META-INF/ 에 넣는다
+    from(rootProject.files('LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md')) {
+        into 'META-INF'
+    }
 }
 
 // 버전 정보(META-INF/build-info.properties) — 화면·/api/system/status 에 표시

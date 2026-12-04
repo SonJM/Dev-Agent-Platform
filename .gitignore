@@ -23,7 +23,8 @@ scratch/
 work/
 
 # local tools directory (not tracked)
-tools/
+tools/*
+!tools/*.sh
 
 # running copy of the jar (not tracked)
 run/

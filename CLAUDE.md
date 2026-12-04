@@ -8,7 +8,7 @@
 | 구성 | 패키지 | 역할 |
 |---|---|---|
 | 메신저 명령 | `messenger/ command/ llm/` | 자기 대화 새 글 수신(`MessengerReceiver`)·알림/답 전송, 첫 단어로 `이슈 …`·`질문 …` 명령 분기(`MessengerCommandRouter`). 방 목록·다른 방 읽기·그룹 전송·요약·멘션·문서 RAG 는 없다(2.0.0) |
-| 이슈 에이전트 | `issue/` | 라벨(`ai-fix`) 이슈를 분석→설계 확인→수정→검증(봇 검사+독립 리뷰, 자동 재수정)→리뷰 확인→컨벤션 브랜치(`fix/123456`) 푸시→Draft MR(→develop). 자기방 대화형 확인 |
+| 이슈 에이전트 | `issue/` | 라벨(`ai-fix`) 이슈를 분석→설계 확인→수정→검증(봇 검사+독립 리뷰, 자동 재수정)→리뷰 확인→컨벤션 브랜치(`fix/123456`) 푸시→Draft PR(→기본 브랜치). 자기방 대화형 확인 |
 | 질의(리서치) | `research/`, `static/research.html`, `admin/ResearchController` | 「리서치」 탭/`질문 batch: …`: 대상 프로젝트 읽기 전용 worktree 에서 소스를 훑어 마크다운 문서로 답(수정·빌드 없음). 후속 질문은 같은 세션 `--resume`. 이슈 워커와 분리된 단일 워커 |
 | 에이전트 대시보드 | `static/agent.html`, `admin/AgentMonitorController` | 스테퍼·실시간 활동 로그(SSE)·설계안/변경요약·diff·스크린샷·진행/중단/피드백 |
 | 루틴(예약 질의) | `routine/`, `admin/RoutineController` | 요일·시각마다 같은 질문을 질의 워크플로우에 접수(1분 틱). 리서치 탭 "예약" · 루틴 목록 |
@@ -85,7 +85,7 @@ LLM 호출은 전부 **Claude Code CLI(headless)** 다. 코딩은 저장소 work
 - 서브/팀 에이전트 토글(플랫폼 탭 "에이전트 설정" 카드, 둘 다 기본 허용): `agent_subagents` 끄면 `--disallowedTools Agent,Task`; `agent_teams` 끄면 자식 env `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=0` + `--disallowedTools SendMessage,TeamCreate,TeamDelete`. **env 0 만으로는 팀 도구가 안 사라진다**(사용자 settings.json 의 env 가 1 이라 우선, 11-13 실측) → 도구 금지가 실제 효과. scheduler#1 에서 토큰이 급증한 건 팀 기능이 켜진 채 Agent 15회·SendMessage 4회.
 - VERIFYING(`issue.verify`): 봇이 직접 `node --check`/빌드(바뀐 JSP 는 검사 도구가 없어 SKIP)(pom → `mvn -o -q compile`, 3.5분)를 돌리고(`VerifyService`), 독립 리뷰어 Claude 세션(새 세션, 읽기 전용)이 PASS/FAIL. FAIL 이면 같은 수정 세션에 자동 재수정 최대 2회, 그래도 FAIL 이면 실패 내역과 함께 REVIEW_WAIT. 결과는 `verify_result` → 대시보드 검증 탭.
 - 저장소는 프로젝트당 기준 clone(`work/<grp__repo>`) + 세션별 worktree(`work/<grp__repo>__wt/issue-<n>`). 종료 시 worktree 제거.
-- 브랜치/커밋 컨벤션(`issue.convention`): `{feature|fix|refactor|doc|hotfix}/{일감번호}`, 일반은 develop 기준→develop MR, hotfix 는 main 기준(라벨 `hotfix`/`긴급` 또는 설계의 `## 작업 유형`). 커밋 첫 줄 `feat|fix|docs|…: 제목`. 푸시는 컨벤션 접두어 브랜치만, 기준 브랜치 금지, 강제 푸시 없음(있으면 `-ai`, 또 있으면 `-ai-r<MMddHHmm>`). 그룹방에는 절대 자동 발송하지 않는다.
+- 브랜치/커밋 컨벤션(`issue.convention`): `{feature|fix|refactor|doc|hotfix}/{일감번호}`, 모든 유형이 저장소 기본 브랜치에서 분기해 기본 브랜치로 Draft PR(hotfix 도 같음, 유형은 라벨 `hotfix`/`긴급` 또는 설계의 `## 작업 유형`). 커밋 첫 줄 `feat|fix|docs|…: 제목`. 푸시는 컨벤션 접두어 브랜치만, 기준 브랜치 금지, 강제 푸시 없음(있으면 `-ai`, 또 있으면 `-ai-r<MMddHHmm>`). 그룹방에는 절대 자동 발송하지 않는다.
 - 수정 단계에서 Claude 가 쓸 수 있는 것: 파일 편집, `gradlew/mvn/npm test` 등 지정 명령, 사용자 정의 MCP 도구.
 
 ## 코드 작업 규칙

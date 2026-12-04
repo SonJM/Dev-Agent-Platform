@@ -408,6 +408,6 @@ docs/                 images/
 
 ## 라이선스
 
-[MIT](LICENSE)
+[Apache License 2.0](LICENSE) — 저작권 고지는 [NOTICE](NOTICE), 제3자 구성 요소의 라이선스는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). 세 파일은 jar 의 `META-INF/` 에도 들어 있습니다.
 
 서드파티: 에이전트 화면 Diff 문법 강조에 highlight.js 11.12.0(BSD-3-Clause)을 그대로 포함합니다 — 라이선스 원문은 `src/main/resources/static/vendor/highlight/LICENSE`.
