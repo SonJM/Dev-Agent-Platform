@@ -1,7 +1,7 @@
 # 04. 프로젝트 구조 설계서
 
 > Dev Agent — 개인 개발 서버용 에이전트 운용 플랫폼으로의 전환(2.0)
-> 버전 0.24 · 2026-12-01 · 상태: Draft
+> 버전 0.25 · 2026-12-04 · 상태: Draft
 > 선행 문서: [02. 아키텍처 설계서](./02-architecture.md)
 
 코드 작업 규칙과 함정의 기준은 저장소 루트 `CLAUDE.md`다(개발 에이전트는 작업 전에 읽는다). 이 문서는 전환으로 바뀌는 구조와 실행·배포 정보만 적는다.
@@ -12,24 +12,28 @@
 
 ```
 Dev_Agent-Platform/
-├── src/main/java/io/github/lib0823/devagent/   # Spring Boot 앱 (단일 모듈)
+├── src/main/java/io/github/lib0823/devagent/   # Spring Boot 앱 (단일 모듈). T-044에서 io/github/forgestead/ 로
 ├── src/main/resources/
 │   ├── application.yml          # 기본 설정
-│   ├── static/                  # 정적 화면 (4단계까지). 5단계에서 SPA 빌드 결과로 교체
+│   ├── static/                  # 정적 화면 (빌드 없는 바닐라 — 계속 유지, P-001 D-6)
 │   └── dist/env.template        # 첫 기동 때 만드는 .env 틀
 ├── src/test/java/               # 단위 테스트 (Spring 컨텍스트 없음)
 ├── db/schema.sql                # 빈 DB 첫 기동 때 실행
-├── deploy/                      # (T-003) systemd unit · 전용 DB 준비 SQL · 서버 .env 예시 · 절차서
+├── deploy/                      # (T-003) systemd unit · 전용 DB 준비 SQL · 서버 .env 예시 · 절차서 (2.x 서버용 — ④ 패키징 때 정리)
 ├── e2e/                         # (신규, T-004) qa의 Playwright 테스트
-├── web/                         # (신규, 5단계) Vite + React + TypeScript
+├── tools/                       # (신규, T-044) 이름 변경 스크립트 — 조직 저장소에서도 다시 돌린다(P-001 §3.5)
+├── spike/native/                # (신규, T-045) native 시험 빌드. 루트 빌드에 포함하지 않는 독립 Gradle 프로젝트
+├── LICENSE · NOTICE · THIRD-PARTY-NOTICES.md   # (T-043) Apache-2.0과 제3자 고지
 └── docs/                        # 이 문서 세트
 ```
+
+`web/`(5단계 SPA)는 만들지 않는다 — 2026-12-04 폐기(P-001 D-6).
 
 ### 모듈 역할 요약
 | 모듈 | 역할 | 배포 단위 |
 |---|---|---|
-| 루트(Gradle 단일 모듈) | 앱 전체 | `build/libs/dev-agent.jar` |
-| `web/` (5단계) | SPA 소스 | jar 안의 정적 자원 |
+| 루트(Gradle 단일 모듈) | 앱 전체 | `build/libs/dev-agent.jar` (T-044부터 `build/libs/forgestead.jar`) |
+| `spike/native/` (T-045) | native 호환·수치 실험. 배포하지 않는다 | 없음 |
 
 ## 2. 패키지별 책임과 전환 처리
 
@@ -73,7 +77,8 @@ flowchart LR
 
 ## 4. 코딩 규약
 
-- 언어·버전: Java 17(Gradle toolchain), Spring Boot 3.3.5. 5단계 화면은 TypeScript strict.
+- 언어·버전: Java 17(Gradle toolchain), Spring Boot 3.3.5. 3.0.0 목표는 Spring Boot 4.1.x(P-001 D-10 — 메인 앱 올림은 P-001 §3.4 ②-0, JDK 기준도 그때 정함). 화면은 빌드 없는 바닐라 JS(TypeScript·번들러 없음, CON-04).
+- 패키지 이름: 현재 `io.github.lib0823.devagent` → T-044에서 `io.github.forgestead`(하위 패키지는 바로 아래). 이름 변경은 `tools/`의 스크립트로만 하고 그 커밋에 다른 수정을 섞지 않는다(P-001 §3.5).
 - 계층: Controller(`admin/`) → Service → MyBatis 어노테이션 매퍼. Properties는 record.
 - 주석·메시지·문서는 한국어, 식별자는 영어. 기존 파일의 스타일을 따른다.
 - 새 설정: `config/*Properties` + `application.yml` + `.env.example` + `resources/dist/env.template` + README 표를 함께 고친다. **기본값 없는 필수 자리표시자(`${X}`)를 만들지 않는다.** 새 설정이 비밀값(비밀번호·토큰·키)이면 그 환경변수 이름을 `platform/ChildEnv.SECRET_KEYS`에도 더한다(`ChildEnvTest`가 `application.yml`의 password·secret·token 속성만 대조하므로 그 밖의 이름은 사람이 챙긴다).
@@ -97,14 +102,19 @@ flowchart LR
 - 2.0.x는 서버에 한 번도 반영되지 않은 전환 중 버전이다(2.0.0 = 하위 호환 없는 전환, 사용자 결정). Phase 2 뒤의 보안 보완은 patch(2.0.1~2.0.4).
 - **2.1.0**: GitHub 연동(T-010) — 기능 추가라 minor(2026-11-26, 메인 세션).
 - 결정(2026-11-26, `OI-39` ①+③): 서버 첫 반영 전의 비호환 개명(T-011 — 설정 키·환경변수·컬럼)은 major를 올리지 않고 **2.2.0**(minor)으로 한다. T-011·T-012 묶음 커밋 때 올리고, 서버 첫 반영은 그 커밋 뒤. 서버 반영 뒤의 비호환 변경은 major.
+- **3.0.0 공개 배포(P-001, 2026-12-04)**: ① 공개용 정리는 버전 그대로(T-043), 이름 변경 뒤 **2.7.5**(T-044 — 이름 변경 커밋과 따로). Spring Boot 4.1 올림(②-0)도 2.7.x patch. DB 교체·native·패키징·설치 점검은 한 번에 **3.0.0**(중간 확인은 `3.0.0-alpha.N`). 조직 저장소가 2.8.0을 썼으므로 이 저장소는 3.0.0 전까지 **2.7.x만** 쓴다(P-001 §3.5 규칙 4).
+- native·패키징 빌드 명령은 T-045(시험)·③·④에서 정해 이 표에 더한다. 시험 빌드는 `spike/native/`에서만 돌고 위 명령에 영향이 없다.
 
 ## 6. CI 구성
 
-해당 없음 — CI가 없다(저장소에 파이프라인 정의 없음). 검증은 작업 지시서의 검증 명령과 QA 확인으로 한다. 도입은 이번 범위 밖.
+해당 없음 — CI가 없다(저장소에 파이프라인 정의 없음). 검증은 작업 지시서의 검증 명령과 QA 확인으로 한다.
+- 3.0.0(P-001 §3.4 ④)에서 GitHub Actions를 들인다: Linux x86_64·aarch64, Windows x86_64, macOS arm64 빌드 → GitHub Releases. devops 지시서로 낸다(아직 없음). 그 전 Linux 확인은 개발 PC의 podman(T-045)과 서버로 한다.
 
 ## 7. 개발 환경
 
 - 필수 도구: JDK 17, git, node(스크립트 문법 확인·e2e), Claude Code CLI(에이전트 기능을 실제로 돌릴 때만).
+- 시험 빌드(T-045)용 추가 도구: GraalVM(Spring Boot 4.1이 요구하는 버전 — T-045에서 확인), Windows native 빌드용 MSVC 빌드 도구, Linux 빌드용 podman(개발 PC에 있음 — 2026-12-04 확인). 설치 위치는 저장소 밖(사용자 홈의 도구 폴더)이고 문서에는 `~/` 상대로만 적는다.
+- 비밀값 검사(T-043): gitleaks 등. 저장소에 넣지 않는다.
 - 로컬 실행: §8.
 - 환경 변수(이름만. 전체 목록은 `.env.example`)
   | 이름 | 의미 | Phase |
@@ -209,3 +219,4 @@ qa가 개발 PC(Windows)에서 앱을 띄울 때 쓴다. T-004에서 실제로 �
 | 2026-11-27 | 0.22 | T-031 완료(모드 D): §8 가림 대상에서 `/api/usage` 제외(OI-43 해결), §9 남은 확인 ④에 「종료」 중 닫기 예외 시 종료 코드 1 한계 기록 |
 | 2026-11-27 | 0.23 | 서버 2.3.1 반영 결과(모드 C): §9 「2.3.1 반영」 행(「재시작」 종료 코드 10 → systemd 재기동 통과, Fine-grained 토큰 교체·저장소 목록 22개, 만료 없는 토큰 — OI-44), 남은 확인 ④ 통과·⑦ 갱신 |
 | 2026-12-01 | 0.24 | T-041 qa 제안(모드 C): §8 「이슈 세션 시드 확인」에 실행 명령 예(jar에서 JDBC 드라이버 꺼내 `--seed`) |
+| 2026-12-04 | 0.25 | P-001 사용자 결정 반영: §1 구조(`web/` 폐기, `tools/`·`spike/native/`·라이선스 파일, jar 이름 변경 예정), §4 Spring Boot 4.1 목표·바닐라 화면·패키지 이름 규칙, §5 3.0.0 버전 계획(2.7.x만), §6 GitHub Actions 예정, §7 시험 빌드·검사 도구 |
