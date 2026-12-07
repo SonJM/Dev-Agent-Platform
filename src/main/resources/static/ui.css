@@ -186,6 +186,10 @@ body.resizing { cursor: col-resize; user-select: none; }
 @keyframes sh { from { background-position: 200% 0 } to { background-position: -200% 0 } }
 .callout { border-radius: 12px; padding: 10px 14px; font-size: 13px; display: flex; gap: 10px; align-items: flex-start; line-height: 1.55; }
 .callout .ic { flex: none; margin-top: 1px; }
+.callout { flex-wrap: wrap; }
+.callout > span:not(.ic) { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
+.callout > a { flex: none; margin-left: auto; }
+@media (max-width: 600px) { .callout > a { display: inline-flex; align-items: center; min-height: 44px; margin-top: -10px; margin-bottom: -10px; } }
 .callout.warn { background: var(--warnbg); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); }
 .callout.err { background: var(--errbg); color: var(--err); border: 1px solid color-mix(in srgb, var(--err) 30%, transparent); }
 .callout.info { background: var(--infobg); color: var(--info); border: 1px solid color-mix(in srgb, var(--info) 30%, transparent); }
