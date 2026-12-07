@@ -1,7 +1,7 @@
 # 02. 아키텍처 설계서
 
 > Dev Agent — 개인 개발 서버용 에이전트 운용 플랫폼으로의 전환(2.0)
-> 버전 0.18 · 2026-12-04 · 상태: Draft
+> 버전 0.19 · 2026-12-07 · 상태: Draft
 > 선행 문서: [01. 요구사항 정의서](./01-requirements.md)
 
 현재 구조의 상세는 `CLAUDE.md`·`README.md`가 기준이다. 이 문서는 **목표 구조와 바뀌는 부분의 결정**만 적는다.
@@ -190,7 +190,7 @@ sequenceDiagram
 | GitHub 호출 | Spring `RestClient` 직접 | `gh` CLI, 클라이언트 라이브러리 | 지금 `GitLabClient`가 같은 방식(199줄). 의존성 추가 없음 |
 | GitHub 인증 | fine-grained PAT | GitHub App | D-6 |
 | Telegram 수신 | long polling(`getUpdates`) | webhook | 수신 포트를 열 필요가 없다(FR-401). 서버는 tailnet 안에만 있다 |
-| (3.0.0) 프레임워크 | Spring Boot **4.1.x** | 3.5.x, 4.0.x | P-001 D-10 — 3.3·3.5는 OSS 지원 종료, 4.1이 가장 오래 지원(2027-07, 2차 자료 — 공식 표 재확인 T-045). 메인 앱 올림은 P-001 §3.4 ②-0 |
+| (3.0.0) 프레임워크 | Spring Boot **4.2.x**(올릴 때 4.2.1 이상이 있으면 그것) | 4.1.x, 3.5.x, 4.0.x | P-001 D-10(2026-12-07 변경·확정, §3.7) — 3.3·3.5는 OSS 지원 종료, OSS 지원 4.1 2027-07-31·4.2 2027-12-31(api.spring.io, T-045·T-046 확인). 시험 앱 4.2.0에서 native·jlink 통과(T-046). 요구: JDK 17~27, GraalVM 25 이상, Gradle 8.14 이상·9.x. 메인 앱 올림은 DB 계층 교체 뒤(P-001 §3.7 ②-b) |
 | (3.0.0) 런타임 | GraalVM native image | JVM jar + jlink 런타임 동봉, 시스템 JDK | D-13 |
 | (3.0.0) DB | SQLite 파일 하나 + `JdbcClient` | PostgreSQL 유지, MyBatis 유지, Spring Data JDBC, JPA | D-14 |
 | (3.0.0) 연동 자격증명 | 연동 설정 파일(권한 600) + 연동 설정 화면(가림) | `.env` + 재시작(현행), DB 저장 | D-15 |
@@ -419,4 +419,5 @@ flowchart TB
 | 2026-11-30 | 0.15 | T-013 착수 전 점검: §2.3 설치 점검 — 메신저 항목은 `health()` details `fix`를 고치는 방법으로 쓴다(Telegram 대화 id 후보 안내) |
 | 2026-11-30 | 0.16 | T-013 검수: §2.3 Telegram 대화 id 후보를 페어링 코드 방식으로, 수신 커서에 봇 id 포함 |
 | 2026-12-04 | 0.18 | P-001 사용자 결정 반영: §1 루프백 원칙에 3.0.0 원격 접속(D-12), §4.1 3.0.0 행(Spring Boot 4.1·native·SQLite·연동 설정 파일·바닐라 화면), ~~D-9~~·~~D-12~~ 폐기, D-13(런타임)·D-14(SQLite·`JdbcClient`)·D-15(연동 자격증명)·D-16(어댑터 실행 때 선택)·D-17(이름·라이선스·저장소) 신규 |
+| 2026-12-07 | 0.19 | T-046 검수: §4.1 (3.0.0) 프레임워크 행을 Spring Boot 4.2.x(확정, P-001 §3.7)로 — 지원 기간·요구 사양 출처, 메인 앱 올림은 DB 계층 교체 뒤 |
 | 2026-11-30 | 0.17 | OI-50 결정: §2.3 메신저 선택지(버튼) 규약 — 포트 default 메서드 4개·`IncomingMessage.choiceId`·코어 `ChoiceRegistry`(뜻은 코어, 그리기는 어댑터)와 결정 근거, §3.1 버튼 눌림 처리. T-036·T-037 |
