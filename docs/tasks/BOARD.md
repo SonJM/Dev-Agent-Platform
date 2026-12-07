@@ -1,6 +1,6 @@
 # 진행 보드
 
-> Dev Agent (2.0 전환 끝, 현재 2.7.4 — 3.0.0 공개 배포 Phase 6 시작, P-001) · 최종 갱신 2026-12-04 (T-001~T-013·T-015~T-042·T-045 완료, T-014 폐기, T-043 보류, T-044 대기) · 상태는 PM만 바꾼다
+> Dev Agent (2.0 전환 끝, 현재 2.7.4 — 3.0.0 공개 배포 Phase 6 시작, P-001) · 최종 갱신 2026-12-07 (T-001~T-013·T-015~T-042·T-045 완료, T-014 폐기, T-043 보류, T-044·T-046 대기) · 상태는 PM만 바꾼다
 
 상태값: **대기** (착수 전) · **진행** (담당 에이전트 작업 중) · **검수** (검수 요청됨, PM 확인 대기) · **반려** (재작업 필요) · **완료** · **보류** (외부 결정·환경 문제로 멈춤 — 사유 필수) · **폐기** (결정으로 하지 않음 — ID·지시서는 이력으로 남김)
 
@@ -53,9 +53,12 @@
 | [T-043](./T-043-공개-전-검사-apache-전환.md) | 공개 전 검사·Apache-2.0 전환 | backend-dev (backend-dev) | 보류 | - | 2026-12-04 | **PM 검수: `--history` 하나만 남은 보류**(gitleaks 없음 — 환경). 나머지 완료 조건 재실행 확인(PUBLIC-CHECK PASS 0건, LICENSE-SAME, jar 고지 3파일, NO-MR·NO-MIT). 메인 세션이 이력 검사 결과를 넘기면 완료. 후속 OI-68·69·71. Phase 6 ①-a(P-001 §3.4·§3.6). NFR-602, OI-59(CLAUDE.md 두 줄)·OI-64(「Copyright 2026 The Forgestead Authors」). `tools/public-check.sh` — 검색어는 실행 때 git 설정·로그에서 얻고 파일에 쓰지 않음, 결과는 위치만. 이력 검사 `gitleaks --redact`. 비밀값이 나와도 나머지 범위 끝내고 보고(키 교체는 사용자). `LICENSE` 공식 원문·`NOTICE`·`THIRD-PARTY-NOTICES.md`·jar `META-INF`. QA 확인: 아니오. 버전 그대로. 리뷰 없음(PM 검수) |
 | [T-044](./T-044-패키지-jar-이름-변경.md) | 패키지·jar 이름 변경 — 스크립트 단독 커밋 | backend-dev (backend-dev) | 대기 | T-043 | 2026-12-04 | Phase 6 ①-b(P-001 §3.4·§3.5 규칙 1·2). `tools/rename-package.sh` — 멱등, 바꿀 파일을 실행 때 찾음(`docs/`·`spike/` 제외), 옛 이름을 스크립트에 쓰지 않음. `io.github.forgestead`·`group`·`forgestead.jar`. OI-63 이름(환경변수 접두어·로그·unit·화면 표시)은 그대로. 기동 후 `/api/system/status` 200 필수. 커밋은 메인 세션 ①스크립트 → ②결과 → ③2.7.5. T-043에서 비밀값이 나왔으면 키 교체 뒤 착수, T-045가 진행 중이면 그 뒤 단독으로. QA 확인: 아니오 |
 | [T-045](./T-045-native-시험-빌드.md) | native 시험 빌드 | backend-dev (backend-dev) | 완료 | - | 2026-12-04 | **PM 검수 완료**: Linux native PASS(95MiB·106MiB·143ms)·Linux jlink PASS, Windows native SKIP(MSVC 없음), Windows jlink는 SQLite 동시 쓰기 FAIL 재현(OI-67). D-3 확정은 Windows native 재시험 뒤, NFR 판정안 OI-62, Boot 4.2 OI-70. Phase 6 ③-0(P-001 §3.4·§3.6, D-9). `spike/native/` 독립 프로젝트(Boot 4.1.x + GraalVM). Linux x86_64는 podman 컨테이너, Windows x86_64는 이 PC — **MSVC가 없으면 Windows native는 보류**(설치 안 함). jlink 판 비교. 결과로 PM이 D-3·NFR-101~103(OI-62)·OI-60 남은 항목 결정. QA 확인: 아니오. 메인 앱 변경 없음 |
+| [T-046](./T-046-시험-앱-boot42-재시험.md) | 시험 앱 Spring Boot 4.2.x 재시험 | backend-dev (backend-dev) | 대기 | - | 2026-12-07 | OI-70 사용자 결정(4.2.x 조건부 — P-001 §3.7 D-10 변경). `spike/native/`만 4.2.x(4.2.1 이상이면 그것)로 올려 `linux-native.sh`·`jlink.sh linux` PASS가 조건(Windows jlink·native는 참고 기록). 4.2의 JDK·GraalVM·Gradle 요구 사양·지원 기간 출처 확인, springboot4-dotenv·sqlite-jdbc·Jackson 3 호환, T-045(4.1.3)와 수치 나란히 비교·NFR-101~103 대비. 필수 실행이 FAIL이면 4.1.3으로 되돌리고 원인 기록 → PM이 4.1.x 복귀. ②-0(메인 앱 Boot 올림) 지시서는 이 검수 뒤. QA 확인: 아니오. 메인 앱 변경 없음 |
 
 ## 다음에 착수 가능한 작업
-검수 요청: 없음. 보류: **T-043**(이력 검사만 남음). 진행 중: 없음. 반려(재작업): 없음. depends가 모두 완료된 `대기` 작업: 없음 — T-044는 T-043 완료 + 작업 트리 커밋 + `.gitignore` 예외 뒤.
+검수 요청: 없음. 보류: **T-043**(이력 검사만 남음 — gitleaks 미설치). 진행 중: 없음. 반려(재작업): 없음. depends가 모두 완료된 `대기` 작업: **T-046**(backend-dev). T-044는 T-043 완료 뒤(작업 트리 커밋·`.gitignore` 예외는 메인 세션이 끝냄).
+
+순서(2026-12-07 12차 갱신 — 사용자 결정 OI-62·64·70·71): **메인 세션 docs 커밋 → T-046(backend-dev, `spike/native/`만) → PM 검수(D-10 확정 또는 4.1.x 복귀, 02 §4.1·04 §4 갱신) → ②-0 지시서(메인 앱 Boot 올림, PM 발행)**. 별도 줄: 사용자 gitleaks 설치 → 메인 세션 `bash tools/public-check.sh --history | tail -3` → PM(T-043 완료 처리) → T-044(단독 — T-046이 진행 중이면 그 뒤) → 커밋 3개(스크립트 → 결과 → 2.7.5). MSVC 설치 뒤 Windows native 재시험 지시서(메인 세션 요청 때 PM 발행). 앞으로의 커밋은 noreply 메일(OI-71).
 
 순서(2026-12-04 11차 갱신 — T-043·T-045 검수): **메인 세션 커밋(T-043 결과 + `.gitignore` 26행 `tools/` → `tools/*`·`!tools/*.sh`, T-045 `spike/native/`, docs) → 사용자 gitleaks 설치 → 메인 세션 `bash tools/public-check.sh --history | tail -3` → PM(T-043 완료 처리) → (FAIL이면 사용자 키 교체) → T-044(backend-dev, 단독) → PM 검수 → 커밋 3개(스크립트 → 결과 → 2.7.5)**. 병행 가능: 사용자 결정 OI-62(NFR 수치)·OI-64·OI-70(Boot 4.2)·OI-71(이력 메일), MSVC 설치 뒤 Windows native 재시험 지시서(메인 세션 요청 때 PM 발행). ②-0 지시서는 OI-70 결정과 (4.2로 가면) 시험 앱 4.2 재실행 뒤.
 
@@ -99,4 +102,4 @@
 | 3 | GitHub 토큰 발급(OI-09), 실제 이슈 1건으로 Draft PR까지 확인([T-010 설명서](./results/T-010-github-연동.md) 「사용자가 서버에서 확인할 것」 1~6 — 401·404·만료 표시, Draft PR·코멘트, 접미사 브랜치, `Resolves #n`). T-011 뒤라면 `.env` 키를 T-011 대응표대로 고친다. 첫 대상 저장소의 빌드 도구 설치·캐시 채우기(04 §9, OI-15). (PM) 구성도 갱신 devops 지시서 발행 — OI-25 |
 | 4 | Telegram 봇 생성, 알림·명령 왕복 확인 |
 | ~~5~~ | 폐기(P-001 D-6 — SPA 전환 안 함) |
-| 6 | (진행 중) gitleaks 설치(저장소 밖). MSVC 빌드 도구 설치(Windows native 재시험). 결정: OI-62(NFR-101~103 수치)·OI-64(저작권 문구)·OI-70(Boot 4.1/4.2)·OI-71(이력 메일 — PM 권고: 다시 쓰지 않음). T-043 `--history`에서 비밀값이 나오면 키 교체(값은 대화에 올리지 않는다), 이력 재작성 여부 판단(D-11). OI-64 저작권 문구 확인. T-045 Windows가 보류되면 MSVC 빌드 도구 설치 여부. T-044 커밋 3개 뒤 서버 반영(새 jar 이름 — T-044 설명서 「서버 반영 때 할 일」) |
+| 6 | (진행 중) gitleaks 설치(저장소 밖). MSVC 빌드 도구 설치(Windows native 재시험). ~~결정: OI-62·OI-64·OI-70·OI-71~~(2026-12-07 결정 — 앞으로의 커밋은 noreply 메일). T-043 `--history`에서 비밀값이 나오면 키 교체(값은 대화에 올리지 않는다), 이력 재작성 여부 판단(D-11). T-044 커밋 3개 뒤 서버 반영(새 jar 이름 — T-044 설명서 「서버 반영 때 할 일」) |
