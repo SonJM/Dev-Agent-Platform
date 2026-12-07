@@ -1,0 +1,4 @@
+app.log
+report.json
+trace.zip
+**/trace.zip

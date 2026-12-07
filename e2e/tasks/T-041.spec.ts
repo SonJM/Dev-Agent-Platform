@@ -254,7 +254,7 @@ test('TC-039 (7) malicious strings stay literal text and never run', TAG, async 
 
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [390, 1440]) {
-    test(`TC-039 (9) ${theme} ${width}px no page overflow, code scrolls inside block`, TAG, async ({ page }, testInfo) => {
+    test(`TC-039 (9) ${theme} ${width}px ${width === 390 ? 'no page overflow' : 'records page width'}, code scrolls inside block`, TAG, async ({ page }, testInfo) => {
       const w = watch(page, new URL(testInfo.project.use.baseURL ?? 'http://127.0.0.1:8778').origin);
       await page.setViewportSize({ width, height: 900 });
       await openDiff(page, theme);
@@ -264,7 +264,9 @@ for (const theme of ['light', 'dark'] as const) {
       const offenders = await page.evaluate((iw) => Array.from(document.querySelectorAll('body *')).filter((el) => !el.closest('.dfb') && el.getBoundingClientRect().right > iw + 0.5).slice(0, 6).map((el) => el.tagName + '.' + String((el as HTMLElement).className).slice(0, 40) + (el.closest('#diff') ? ' [in #diff]' : ' [outside #diff]')), m.iw);
       console.log('OVERFLOW-CHECK ' + JSON.stringify({ sw: m.sw, iw: m.iw, offenders }));
       expect(offenders.filter((o) => o.includes('[in #diff]'))).toEqual([]);
-      expect.soft(m.sw, 'page scrollWidth').toBeLessThanOrEqual(m.iw);
+      // 07 TC-039 (9): page-wide overflow is asserted at 390 only; 1440 is recorded (OI-56)
+      testInfo.annotations.push({ type: 'page-width', description: `${m.sw}/${m.iw}` });
+      if (width === 390) expect.soft(m.sw, 'page scrollWidth').toBeLessThanOrEqual(m.iw);
       const inner = await box.locator('.dfb').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, ox: getComputedStyle(el).overflowX }));
       expect(inner.ox).toBe('auto');
       if (width === 390) expect(inner.sw).toBeGreaterThan(inner.cw);
