@@ -161,6 +161,13 @@ public class SettingService {
         store(KEY_NOTIFY_OFF, String.join(",", off));
     }
 
+    /** 끄기 목록을 통째로 바꾼다(구성 묶음 가져오기). {@code known}(현재 유형 키)에 없는 값은 버린다. 빈 목록 = 전부 켬. */
+    public void setMessengerNotifyOff(java.util.Collection<String> kinds, Set<String> known) {
+        Set<String> off = new LinkedHashSet<>(kinds);
+        off.retainAll(known);
+        store(KEY_NOTIFY_OFF, String.join(",", off));
+    }
+
     private String join(List<String> keys) {
         return keys == null ? "" : keys.stream()
                 .map(String::trim).filter(s -> !s.isEmpty())

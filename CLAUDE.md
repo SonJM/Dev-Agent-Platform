@@ -37,14 +37,14 @@ LLM 호출은 전부 **Claude Code CLI(headless)** 다. 코딩은 저장소 work
 - 종료 코드 규약: 앱이 종료 코드 10(`SystemController.EXIT_RESTART`)으로 끝나면 감시자(systemd `Restart=on-failure`)가 다시 띄우고, 0 이면 다시 뜨지 않는다. 감시자 없이 뜬 앱(`direct`)은 「재시작」을 거부한다(`RunMode.supervised`).
 - Claude CLI 경로는 박아 두지 않는다: `config/ClaudeCliLocator`(PATH → npm 전역 → `~/.local/bin` → Homebrew). OS 차이는 `platform/Os`(`viaShell`·`shellLine`)로 — `cmd /c` 를 직접 쓰지 말 것.
 - 설치 점검 `ops/Doctor`(`/api/system/doctor`, 60초 캐시, 토큰 없음) — 새 외부 의존(도구·서버)을 추가하면 항목과 "고치는 방법" 한 줄을 여기에 넣는다. `/api/system/status` 는 화면이 자주 부르므로 외부 호출 금지.
-- 구성 묶음 `admin/BundleController`: 스킬·사용자 MCP·루틴·에이전트 설정·대상 프로젝트만. **계정·토큰·`.env` 값은 절대 넣지 않는다**(MCP 는 `saveCustom` 검증을 그대로 타게 해 비밀 헤더가 든 묶음은 거부된다). 새 "공유할 만한 구성"이 생기면 export/import 양쪽에 추가.
+- 구성 묶음 `admin/BundleController`: 스킬·사용자 MCP·루틴·에이전트 설정·대상 프로젝트·메신저 알림 끄기 목록(`settings.messengerNotifyOff`, 2.7.6 — import 에 항목이 없으면 현재 값 유지)만. **계정·토큰·`.env` 값은 절대 넣지 않는다**(MCP 는 `saveCustom` 검증을 그대로 타게 해 비밀 헤더가 든 묶음은 거부된다). 새 "공유할 만한 구성"이 생기면 export/import 양쪽에 추가.
 - 상태를 바꾸는 시스템 API(restart/shutdown/import)는 `SystemController.foreign(req)` 로 Origin 을 확인한다(다른 사이트 페이지의 요청 차단).
 - 루틴: `RoutineService.isDue` — 오늘이 대상 요일 && 예약 시각 지남 && 그 시각 이후 실행·수정된 적 없음(수정 시각을 보는 이유: 오후에 만든 09:00 루틴이 바로 돌지 않게). `research_job.requester` 는 VARCHAR(32) 라 `"routine"` 고정(이름을 붙이면 넘친다).
 
 ## 버전 (11-17)
 
 - `build.gradle` 의 `version` 한 곳(major.minor.patch) → `buildInfo()` → `/api/system/status` → 상단바 배터리 왼쪽 `v1.1.0`·플랫폼 시스템 카드·배포 파일 이름. 시작은 1.0.0(첫 실행 파일 배포), 알림함부터 1.1.0.
-- 플랫폼 관리(렌치 버튼 채팅 창)부터 1.8.0, 메신저 알림 유형별 끄기부터 1.9.0, 리서치 이미지 첨부부터 1.10.0, 기본 스킬부터 1.11.0, 에이전트 화면 문서·Diff 보기 정리부터 1.12.0, 메신저 포트 축소·수집/요약/멘션/문서 RAG 제거부터 2.0.0, GitHub 연동(GitLab 교체)부터 2.1.0, 이름 정리(gitlab→issue 패키지·ISSUE_* 설정·DB 컬럼)와 화면 GitHub 표기부터 2.2.0, Telegram 메신저 어댑터부터 2.5.0, Telegram `/` 명령 메뉴부터 2.6.0, 메신저 선택 버튼(인라인 키보드·답장 입력)부터 2.7.0. 2.0.x~2.2.x 는 서버에 반영된 적 없는 전환 중 버전이다.
+- 플랫폼 관리(렌치 버튼 채팅 창)부터 1.8.0, 메신저 알림 유형별 끄기부터 1.9.0, 리서치 이미지 첨부부터 1.10.0, 기본 스킬부터 1.11.0, 에이전트 화면 문서·Diff 보기 정리부터 1.12.0, 메신저 포트 축소·수집/요약/멘션/문서 RAG 제거부터 2.0.0, GitHub 연동(GitLab 교체)부터 2.1.0, 이름 정리(gitlab→issue 패키지·ISSUE_* 설정·DB 컬럼)와 화면 GitHub 표기부터 2.2.0, Telegram 메신저 어댑터부터 2.5.0, Telegram `/` 명령 메뉴부터 2.6.0, 메신저 선택 버튼(인라인 키보드·답장 입력)부터 2.7.0. 패키지·jar 이름 변경(`io.github.forgestead`·`forgestead.jar`)은 2.7.5. 2.0.x~2.2.x 는 서버에 반영된 적 없는 전환 중 버전이다.
 - 올리는 기준: **major** = 기존 설치가 그대로는 안 도는 변경(설정 키·DB 스키마 비호환, 실행 방식 변경) / **minor** = 기능 추가(화면·API·설정 추가, 하위 호환) / **patch** = 버그 수정·문구·내부 정리. 사용자에게 보이는 변경을 커밋할 때 같이 올린다(문서만 고친 커밋은 그대로).
 
 ## 플랫폼 관리 (11-23, 1.8.0)

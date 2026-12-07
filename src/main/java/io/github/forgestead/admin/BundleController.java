@@ -3,6 +3,7 @@ package io.github.forgestead.admin;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.forgestead.issue.IssueProjects;
 import io.github.forgestead.mcp.McpConfigService;
+import io.github.forgestead.messenger.MessengerService;
 import io.github.forgestead.mcp.McpServer;
 import io.github.forgestead.research.ResearchService;
 import io.github.forgestead.routine.Routine;
@@ -22,6 +23,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * 구성 묶음(번들) 내보내기·가져오기: 스킬 · 사용자 정의 MCP 서버 · 루틴 · 에이전트 설정(모델·서브/팀 에이전트) · 대상 프로젝트를 JSON 한 파일로.
@@ -111,6 +114,7 @@ public class BundleController {
         st.put("subagents", settings.getAgentSubagents());
         st.put("teams", settings.getAgentTeams());
         st.put("projects", settings.getIssueProjects());
+        st.put("messengerNotifyOff", currentNotifyOff());
         out.put("settings", st);
 
         return ResponseEntity.ok()
@@ -195,12 +199,41 @@ public class BundleController {
                 errors.add("설정: " + e.getMessage());
             }
         }
+        boolean notifyApplied = st.isObject() && applyNotifyOff(st, errors);
         out.put("ok", errors.isEmpty());
         out.put("result", "가져오기 완료 — 스킬 " + nSkill + " · MCP 서버 " + nMcp + " · 루틴 " + nRoutine
-                + (settingsApplied ? " · 에이전트 설정" : "") + (errors.isEmpty() ? "" : " (거부 " + errors.size() + "건)")
+                + (settingsApplied ? " · 에이전트 설정" : "") + (notifyApplied ? " · 알림 끄기 목록" : "") + (errors.isEmpty() ? "" : " (거부 " + errors.size() + "건)")
                 + (projectsNote == null ? "" : " · " + projectsNote));
         out.put("errors", errors);
         return out;
+    }
+
+    /** 저장된 끄기 목록 중 현재 알림 유형에 있는 것만, 정렬해서. */
+    private List<String> currentNotifyOff() {
+        Set<String> sorted = new TreeSet<>(settings.getMessengerNotifyOff());
+        sorted.retainAll(MessengerService.NOTICES.keySet());
+        return new ArrayList<>(sorted);
+    }
+
+    /**
+     * 메신저 알림 끄기 목록. 항목이 없으면 그대로 두고(false), 배열이면 현재 유형만 남겨 통째로 바꾸며(true),
+     * 배열이 아니면 이 항목만 거부한다(false). 모르는 유형은 조용히 버린다.
+     */
+    private boolean applyNotifyOff(JsonNode st, List<String> errors) {
+        if (!st.has("messengerNotifyOff")) {
+            return false;
+        }
+        JsonNode v = st.get("messengerNotifyOff");
+        if (!v.isArray()) {
+            errors.add("설정 messengerNotifyOff: 문자열 배열이어야 합니다");
+            return false;
+        }
+        List<String> kinds = new ArrayList<>();
+        for (JsonNode k : v) {
+            kinds.add(k.asText("").strip());
+        }
+        settings.setMessengerNotifyOff(kinds, MessengerService.NOTICES.keySet());
+        return true;
     }
 
     /** 설정을 적용하고, 대상 프로젝트를 합쳤으면 그 결과 한 줄(없으면 null)을 돌려준다. */
