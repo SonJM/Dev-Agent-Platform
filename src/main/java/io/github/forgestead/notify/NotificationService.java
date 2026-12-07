@@ -34,12 +34,7 @@ public class NotificationService {
 
     @PostConstruct
     void init() {
-        try {
-            mapper.ensureTable();
-            ready = true;
-        } catch (RuntimeException e) {
-            log.warn("알림 테이블 준비 실패(알림함 없이 진행): {}", e.toString());
-        }
+        ready = true;   // 스키마는 DB 계층(db/SqliteDatabase)이 연결 때 적용한다
     }
 
     /** 알림 추가. 저장에 실패해도 예외를 던지지 않는다(알림 때문에 본 작업이 멈추면 안 된다). */
@@ -68,7 +63,7 @@ public class NotificationService {
                 }
             }
         } catch (RuntimeException e) {
-            log.warn("알림 기록 실패(무시): {}", e.toString());
+            log.error("알림 기록 실패(흐름은 계속)", e);
         }
     }
 

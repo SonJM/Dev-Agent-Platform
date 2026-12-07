@@ -1,7 +1,7 @@
 # 04. 프로젝트 구조 설계서
 
 > Dev Agent — 개인 개발 서버용 에이전트 운용 플랫폼으로의 전환(2.0)
-> 버전 0.26 · 2026-12-07 · 상태: Draft
+> 버전 0.27 · 2026-12-07 · 상태: Draft
 > 선행 문서: [02. 아키텍처 설계서](./02-architecture.md)
 
 코드 작업 규칙과 함정의 기준은 저장소 루트 `CLAUDE.md`다(개발 에이전트는 작업 전에 읽는다). 이 문서는 전환으로 바뀌는 구조와 실행·배포 정보만 적는다.
@@ -79,12 +79,12 @@ flowchart LR
 
 - 언어·버전: Java 17(Gradle toolchain), Spring Boot 3.3.5. 3.0.0 목표는 Spring Boot 4.2.x(P-001 D-10 확정 2026-12-07, §3.7 — 올릴 때 4.2.1 이상이 있으면 그것. 4.2 요구: JDK 17~27·GraalVM 25 이상·Gradle 8.14 이상 또는 9.x). 메인 앱 올림은 DB 계층 교체(②-a) 뒤 ②-b이고 JDK 기준(17/21/25)도 그때 정한다. 바뀌는 것: Jackson 2→3(`tools.jackson.*`), `spring-boot-starter-web`→`spring-boot-starter-webmvc`, `spring-dotenv`→`springboot4-dotenv`, Gradle 9.x(T-045 「메인 앱 Boot 4.1 비호환 목록」, 4.2 추가 없음 — T-046). 화면은 빌드 없는 바닐라 JS(TypeScript·번들러 없음, CON-04).
 - 패키지 이름: 현재 `io.github.lib0823.devagent` → T-044에서 `io.github.forgestead`(하위 패키지는 바로 아래). 이름 변경은 `tools/`의 스크립트로만 하고 그 커밋에 다른 수정을 섞지 않는다(P-001 §3.5).
-- 계층: Controller(`admin/`) → Service → MyBatis 어노테이션 매퍼. Properties는 record.
+- 계층: Controller(`admin/`) → Service → 저장소(`*Mapper` 클래스 이름 유지, `JdbcClient` — writer 1 + reader 4, 공통은 `db/`). Properties는 record. 날짜 변환은 `db/Dates`만, 쓰기 직후 읽기는 writer 쪽 조회(03 §7.5). (3.0.0-alpha.1, T-049 — 그 전은 MyBatis 어노테이션 매퍼)
 - 주석·메시지·문서는 한국어, 식별자는 영어. 기존 파일의 스타일을 따른다.
 - 새 설정: `config/*Properties` + `application.yml` + `.env.example` + `resources/dist/env.template` + README 표를 함께 고친다. **기본값 없는 필수 자리표시자(`${X}`)를 만들지 않는다.** 새 설정이 비밀값(비밀번호·토큰·키)이면 그 환경변수 이름을 `platform/ChildEnv.SECRET_KEYS`에도 더한다(`ChildEnvTest`가 `application.yml`의 password·secret·token 속성만 대조하므로 그 밖의 이름은 사람이 챙긴다).
 - 자식 프로세스: `new ProcessBuilder(…)`는 `ChildEnv.clean(…)`을 거친 뒤 띄우고, 앱이 일부러 넣는 환경값은 정리 뒤에 넣는다(T-021, `ChildEnvTest`가 소스 검색으로 지킨다).
 - 에이전트 도구 금지: `--disallowedTools`는 `ClaudeCliAgent.disallowedTools`에서만 조립한다(단위 테스트가 단계·출처별 항목을 지킨다, T-023). 상태를 바꾸는 로컬 API를 새로 만들면 플랫폼 관리 세션이 curl로 불러도 되는지 보고, 안 되면 `MAINTAIN_DENIED_APIS`에 경로를 더한다. 허용 도구(`*-tools` 설정)에 넣어도 금지가 이긴다.
-- DB 스키마 변경: 매퍼 `ensureTable()`과 `db/schema.sql` 둘 다.
+- DB 스키마 변경: `src/main/resources/schema/00N_*.sql`에 다음 번호 파일 하나를 더한다(이미 나간 파일은 고치지 않는다). 주석은 `--`로 시작하는 줄만, 줄 끝 주석 금지. 파일의 `PRAGMA user_version`이 jar가 아는 단계보다 크면 앱은 기동을 멈춘다(03 §7.6, T-049). (`ensureTable()`·`db/schema.sql`은 3.0.0-alpha.1에서 없어졌다)
 - 테스트: JUnit 5, `src/test/java`, Spring 컨텍스트 없는 단위 테스트. 새 기능은 테스트를 먼저 쓴다. 빈을 추가·변경했으면 기동 후 `/api/system/status` 응답을 확인한다(배선 오류는 단위 테스트로 잡히지 않는다).
 - 프런트(4단계까지): `static/ui.css`·`ui.js` 사용, 수정 뒤 `node --check`. Java/JS 소스의 문자열 리터럴은 스크립트가 아닌 편집 도구로 넣는다.
 - OS 차이는 `platform/Os`를 통해서만 다룬다(`cmd /c` 직접 사용 금지).
@@ -93,7 +93,7 @@ flowchart LR
 
 | 명령 | 용도 |
 |---|---|
-| `./gradlew test bootJar` (Windows: `gradlew.bat`) | 전체 테스트 + jar (`build/libs/dev-agent.jar`) |
+| `./gradlew test bootJar` (Windows: `gradlew.bat`) | 전체 테스트 + jar (`build/libs/forgestead.jar` — 2.7.5부터, T-044) |
 | `./gradlew test --tests '<클래스>'` | 일부 테스트 |
 | `node --check src/main/resources/static/<파일>.js` | 화면 스크립트 문법 확인 |
 
@@ -120,7 +120,8 @@ flowchart LR
   | 이름 | 의미 | Phase |
   |---|---|---|
   | `ADMIN_PORT` | 앱 포트(기본 8777) | 현행 |
-  | `DB_URL`·`DB_USERNAME`·`DB_PASSWORD` | 외부 PostgreSQL. 비우면 내장 DB | 현행 |
+  | `DB_PATH` | SQLite DB 파일. 기본 실행 디렉터리의 `forgestead.db`(상대 경로는 실행 디렉터리 기준 — 최종 위치는 가정, OI-75). 3.0.0-alpha.1(T-049) | ②-a |
+  | ~~`DB_URL`·`DB_USERNAME`·`DB_PASSWORD`~~ | 2.x의 외부 PostgreSQL. 3.0.0-alpha.1부터 읽지 않는다(`DB_URL`이 있으면 기동 로그 WARN 한 줄). 옛 값이 자식 프로세스로 새지 않게 `ChildEnv.SECRET_KEYS`에는 남긴다 | 2.x |
   | `ACCESS_ALLOWED_ORIGINS` | 신뢰 Origin(쉼표 구분). 루프백은 항상 포함 | 1 |
   | `DEV_AGENT_RUN_MODE` | 실행 방식 표시(`systemd`). unit이 넣는다 | 1 |
   | `DEV_AGENT_SSH` | (개발 PC의 셸에만) 서버 기동 확인 스크립트가 쓰는 SSH 접속 대상. 값은 어디에도 적지 않는다 | 1 |
@@ -136,14 +137,14 @@ qa가 개발 PC(Windows)에서 앱을 띄울 때 쓴다. T-004에서 실제로 �
 | 항목 | 값 |
 |---|---|
 | 빌드 | `gradlew.bat bootJar` (JDK 17 toolchain. 첫 실행은 Gradle 배포판 다운로드가 필요하다) |
-| 띄우기 명령 | `bash e2e/scripts/start-app.sh` (jar는 `QA_JAR`, 없으면 `build/libs/dev-agent.jar`). 스크립트가 주는 값: `ADMIN_PORT=8778`·`MAINTAIN_ENABLED=false`·`ISSUE_PROJECTS=qa-group/qa-sample`(가짜 대상 프로젝트 — 루틴 저장에 프로젝트가 필요하다), JVM 인자 `-Duser.home=<작업 디렉터리>/home`(시험용 앱과 그 앱이 홈 아래에 쓰는 Claude CLI 상태를 사용자 홈과 분리). `DB_URL`을 주지 않아 내장 DB를 쓴다 |
-| 작업 디렉터리 | 기본 `e2e/test-results/qa-home/`(git 제외). 앱은 **현재 디렉터리**를 홈으로 써서 `.env`(틀 자동 생성)·`pgdata-embedded/`·`pg-bin/`·`logs/`·`work/`를 그 안에 만든다 |
+| 띄우기 명령 | `bash e2e/scripts/start-app.sh` (jar는 `QA_JAR`, 없으면 `build/libs/forgestead.jar`). 스크립트가 주는 값: `ADMIN_PORT=8778`·`MAINTAIN_ENABLED=false`·`ISSUE_PROJECTS=qa-group/qa-sample`(가짜 대상 프로젝트 — 루틴 저장에 프로젝트가 필요하다), JVM 인자 `-Duser.home=<작업 디렉터리>/home`(시험용 앱과 그 앱이 홈 아래에 쓰는 Claude CLI 상태를 사용자 홈과 분리). `DB_URL`·`DB_PATH`를 지워(`unset`) 작업 디렉터리의 기본 SQLite 파일을 쓴다 |
+| 작업 디렉터리 | 기본 `e2e/test-results/qa-home/`(git 제외, `QA_HOME`으로 바꿈). 앱은 **현재 디렉터리**를 홈으로 써서 `.env`(틀 자동 생성)·`forgestead.db`(+ 실행 중 `-wal`·`-shm`)·`logs/`·`work/`를 그 안에 만든다. 테이블은 기동 때 `schema/00N_*.sql`로 만들어진다 |
 | 준비 확인 URL | `http://127.0.0.1:8778/api/system/status` |
-| 내리기 명령 | `bash e2e/scripts/stop-app.sh` = `POST http://127.0.0.1:8778/api/system/shutdown`(Origin 없는 요청 허용). 앱과 내장 DB가 함께 내려간다(확인됨). 응답이 없으면 프로세스 종료 |
+| 내리기 명령 | `bash e2e/scripts/stop-app.sh` = `POST http://127.0.0.1:8778/api/system/shutdown`(Origin 없는 요청 허용). 정상 종료는 워커를 최대 8초 기다린 뒤 `wal_checkpoint(TRUNCATE)`로 `-wal`을 비우고 내려간다(T-049·T-049 qa 확인 — 정지 뒤 `-wal` 0개). 응답이 없으면 프로세스 종료 |
 | 화면 주소 | 준비 확인 URL과 같은 origin |
-| DB 초기화 | 기동 전에 `<작업 디렉터리>/pgdata-embedded/`를 지운다(`start-app.sh`가 한다). `pg-bin/`은 남겨 재사용. initdb 포함 기동 약 30초 |
+| DB 초기화 | 기동 전에 `<작업 디렉터리>/forgestead.db`·`forgestead.db-wal`·`forgestead.db-shm`을 지운다(`start-app.sh`가 한다). 빈 DB 기동은 수 초(T-050 qa `@core` 실행 전체 1분 15초) |
 | 중복 기동 거부 | 8778에 TCP 연결이 되면(응답 없는 인스턴스 포함) `start-app.sh`는 DB를 지우기 전에 `port 8778 in use — run stop-app.sh first`를 내고 종료 코드 3으로 끝난다(T-016). 먼저 `stop-app.sh` |
-| DB 접속 | 내장 DB(포트 54329 고정, 127.0.0.1). 사용자의 인스턴스가 내장 DB로 떠 있으면 **포트가 겹친다**. `DB_EMBEDDED_PORT`로 바꿀 수 있으나 QA 실행에서 검증하지 않았다(OI-19) |
+| DB 접속 | DB 서버·포트 없음 — 작업 디렉터리의 SQLite 파일(3.0.0-alpha.1, T-049). 사용자의 8777 인스턴스와 겹치는 것은 포트 8778뿐이다(예전 내장 DB 포트 54329 충돌·`DB_EMBEDDED_PORT`는 없어졌다). 2.x jar(PostgreSQL)를 `QA_JAR`로 띄우면 옛 방식이라 이 표와 맞지 않는다 |
 | 인증 방식 | 없음 |
 | e2e 경로 | `e2e/` (핵심 묶음 `e2e/core/`, 데이터 생성 `e2e/seed/`) |
 | 기본 포트 | 8778 (QA용. 사용자의 인스턴스는 8777) |
@@ -152,9 +153,14 @@ qa가 개발 PC(Windows)에서 앱을 띄울 때 쓴다. T-004에서 실제로 �
 
 이슈 연동을 켠 화면 확인(설치 점검의 GitHub 항목 등)은 그 실행에서만 `qa-run.sh --up` 앞에 `ISSUE_ENABLED=true`를 붙인다. `start-app.sh` 기본값에는 넣지 않는다 — 핵심 묶음은 이슈 연동을 쓰지 않는다(T-010 qa 제안, 2026-11-26 PM 결정). 토큰은 주지 않고 GitHub API 주소는 닿지 않는 로컬 주소로 둔다(실제 GitHub 호출 금지).
 
-**이슈 세션 시드 확인**(T-012 qa 제안, 2026-11-26 PM 결정): 세션이 있어야 보이는 화면(세션 목록·PR 링크·이벤트 렌더)은 `ISSUE_ENABLED=true` + 닿지 않는 로컬 GitHub 주소(토큰 없음)로 띄우고, 세션·이벤트는 API가 없어 `e2e/seed/IssueSessions.java`로 내장 DB(54329)에 SQL로 넣는다(JDBC 드라이버는 jar에서 꺼내 `-cp`로, 작업자가 집지 않는 상태만). **핵심 묶음(`@core`)과 같은 실행에서 돌리지 않는다** — TC-006·010·013이 "세션 없음"을 단언하므로 시드가 있으면 앱 결함 없이 실패한다. 순서: 핵심 묶음(시드 없음) → 별도 실행으로 시드 확인. 세션을 쓰는 TC는 `@core`에 넣지 않는다(07 §8 변경 없음). 실행 예(2026-12-01 T-041 qa 제안): jar의 `BOOT-INF/lib/postgresql-*.jar`를 임시 폴더로 꺼낸 뒤 `qa-run.sh … --seed "java -cp <꺼낸 postgresql jar> e2e/seed/IssueSessions.java"`.
+**이슈 세션 시드 확인**(T-012 qa 제안, 2026-11-26 PM 결정): 세션이 있어야 보이는 화면(세션 목록·PR 링크·이벤트 렌더)은 `ISSUE_ENABLED=true` + 닿지 않는 로컬 GitHub 주소(토큰 없음)로 띄우고, 세션·이벤트는 API가 없어 `e2e/seed/IssueSessions.java`로 앱의 SQLite 파일에 SQL로 넣는다(작업자가 집지 않는 상태만, `busy_timeout=30000`이라 앱이 떠 있어도 된다, 날짜는 UTC `YYYY-MM-DDTHH:MM:SS.sssZ` — 03 §7.2. T-050). **핵심 묶음(`@core`)과 같은 실행에서 돌리지 않는다** — TC-006·010·013이 "세션 없음"을 단언하므로 시드가 있으면 앱 결함 없이 실패한다. 순서: 핵심 묶음(시드 없음) → 별도 실행으로 시드 확인. 세션을 쓰는 TC는 `@core`에 넣지 않는다(07 §8 변경 없음). 실행 방법(2026-12-07 T-050 qa, 3.0.0-alpha.1 jar 기준):
+1. 드라이버 꺼내기 — 앱 jar에 들어 있다. `mkdir -p e2e/test-results/drv && cd e2e/test-results/drv && unzip -o -q ../../../build/libs/forgestead.jar 'BOOT-INF/lib/sqlite-jdbc-*.jar'` → `e2e/test-results/drv/BOOT-INF/lib/sqlite-jdbc-<버전>.jar`(git 제외. 버전은 `ls`로 확인 — 문서에 박지 않는다, T-050 때 3.54.1.0).
+2. 시드 명령(앱이 떠 있는 상태, 저장소 루트): `java -cp e2e/test-results/drv/BOOT-INF/lib/sqlite-jdbc-<버전>.jar e2e/seed/IssueSessions.java [--dry-run] [<db 파일>]`. DB 파일은 인자 → `QA_DB_PATH` → 기본 `e2e/test-results/qa-home/forgestead.db`. 성공하면 마지막 줄 `seed: 2613 rows, boundary 2`.
+3. qa 실행 형태: `qa-run.sh --e2e e2e --up "ISSUE_ENABLED=true GITHUB_API_URL=http://127.0.0.1:9 bash e2e/scripts/start-app.sh" --health http://127.0.0.1:8778/api/system/status --down "bash e2e/scripts/stop-app.sh" --seed "<시드 명령>" --grep "@task:T-041" --output <증거 폴더>`(전체 원문은 [T-050 qa 보고서](./tasks/results/T-050-e2e-sqlite-전환-qa.md) 「04 §8에 옮길 실행 방법」).
 
-**스크린샷·보고서의 로컬 경로 가림**(T-029 qa 제안, 2026-11-27 PM 결정): 저장소가 공개라 스크린샷을 찍기 전에 브라우저 요청 가로채기로 `/api/system/**` 응답의 홈 경로를 `<repo>`로 바꾼다. `report.json`의 로컬 경로도 `<repo>`로 치환한다. 앱이 경로를 싣는 응답이 새로 보이면 이 목록에 더한다. (`/api/usage`는 2.3.1부터 조회 실패 문구에 경로가 없어 대상에서 뺐다 — OI-43 해결, T-031)
+**재기동 뒤 데이터 유지 확인**(T-049 qa, 2026-12-07 PM 결정): `start-app.sh`는 기동마다 DB 파일을 지우므로 「정지 → 같은 DB로 다시 기동」은 이 스크립트로 할 수 없다. 1차 실행(`start-app.sh`)이 끝나 정지한 뒤, 같은 값으로 **DB 삭제 줄만 뺀** 기동을 쓴다 — `e2e/test-results/` 아래(git 제외)에 `start-app.sh`를 복사해 `rm -f …forgestead.db…` 줄을 지운 보조 스크립트를 두고 `qa-run.sh --up`에 준다(T-049 qa는 `e2e/test-results/restart-app.sh`). 확인 항목: 1차에 넣은 데이터가 화면·API에 그대로, `/api/system/status`의 `version`, 설치 점검 「데이터베이스」가 정상·`sqlite <버전>`, 정지 뒤 `<작업 디렉터리>/forgestead.db-wal`이 없거나 0바이트. 보조 스크립트를 저장소에 넣을지(`start-app.sh`에 `QA_KEEP_DB=1` 같은 선택 추가)는 정하지 않았다 — 필요해지면 qa 유지 지시서로.
+
+**스크린샷·보고서의 로컬 경로 가림**(T-029 qa 제안, 2026-11-27 PM 결정): 저장소가 공개라 스크린샷을 찍기 전에 브라우저 요청 가로채기로 `/api/system/**` 응답의 홈 경로를 `<repo>`로 바꾼다. `report.json`의 로컬 경로도 `<repo>`로 치환한다. 앱이 경로를 싣는 응답이 새로 보이면 이 목록에 더한다. 설치 점검 카드의 「작업 디렉터리」·「설정 파일」 안내도(「데이터베이스」는 파일 이름만 보인다) `/api/system/doctor` 응답이라 이 가림 대상이다(T-049 qa 지적, 2026-12-07 — 앱이 사용자 자신의 화면에 자기 경로를 보이는 것은 결함으로 보지 않는다). (`/api/usage`는 2.3.1부터 조회 실패 문구에 경로가 없어 대상에서 뺐다 — OI-43 해결, T-031)
 
 **지시서 검증 명령에 앱 기동을 넣는 형태** (T-006 검수에서 `start-app.sh && curl …`이 끝나지 않아 인스턴스가 남은 일의 재발 방지): `start-app.sh`는 java를 앞단(`exec`)에서 실행해 끝나지 않는다. 그래서 ① 백그라운드로 띄우고(`(bash e2e/scripts/start-app.sh > e2e/test-results/start-app.out 2>&1 &)`) ② 준비 확인 URL을 상한 있는 반복으로 기다리며(`--max-time` 포함) ③ 확인 뒤 **같은 명령 블록의 마지막 줄에 `bash e2e/scripts/stop-app.sh`를 조건 없이(`;`·새 줄) 둔다**. 기동 뒤의 확인을 `&&`로 잇지 않는다. 한 시점에 8778을 쓰는 실행은 하나뿐이다 — PM 재실행·개발 에이전트·qa가 겹치지 않게 메인 세션이 순서를 잡는다(겹치면 위 거부로 rc=3).
 
@@ -221,3 +227,4 @@ qa가 개발 PC(Windows)에서 앱을 띄울 때 쓴다. T-004에서 실제로 �
 | 2026-12-01 | 0.24 | T-041 qa 제안(모드 C): §8 「이슈 세션 시드 확인」에 실행 명령 예(jar에서 JDBC 드라이버 꺼내 `--seed`) |
 | 2026-12-04 | 0.25 | P-001 사용자 결정 반영: §1 구조(`web/` 폐기, `tools/`·`spike/native/`·라이선스 파일, jar 이름 변경 예정), §4 Spring Boot 4.1 목표·바닐라 화면·패키지 이름 규칙, §5 3.0.0 버전 계획(2.7.x만), §6 GitHub Actions 예정, §7 시험 빌드·검사 도구 |
 | 2026-12-07 | 0.26 | T-046 검수: §4 3.0.0 목표 Spring Boot 4.2.x(확정)·4.2 요구 사양·바뀌는 것 목록, §5 Boot 올림 버전을 2.7.x patch에서 `3.0.0-alpha.N`으로(DB 교체 뒤로 순서 변경, P-001 §3.7), §7 GraalVM 25 이상 |
+| 2026-12-07 | 0.27 | T-049·T-050 완료(모드 D): §4 계층(`JdbcClient` 저장소)·스키마 변경 규칙(`schema/00N_*.sql`), §5 jar 이름 `forgestead.jar`, §7 `DB_PATH`(옛 `DB_URL` 등은 읽지 않음), §8 SQLite 기준으로 갱신(작업 디렉터리·DB 초기화·종료·DB 접속, 세션 시드 드라이버·명령, 재기동 유지 확인 방법, 설치 점검 경로 가림). §9는 서버 2.7.x(PostgreSQL) 그대로 — OI-76 |

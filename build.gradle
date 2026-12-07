@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'io.github.forgestead'
-version = '2.7.6'
+version = '3.0.0-alpha.1'
 
 java {
     toolchain {
@@ -18,20 +18,14 @@ repositories {
 }
 
 dependencies {
-    implementation platform('io.zonky.test.postgres:embedded-postgres-binaries-bom:16.4.0')
     implementation 'org.springframework.boot:spring-boot-starter'
     implementation 'org.springframework.boot:spring-boot-starter-json'
     implementation 'org.springframework.boot:spring-boot-starter-web'   // 로컬 관리 페이지(localhost 전용)
     implementation 'me.paulschwarz:spring-dotenv:4.0.0'
 
-    // --- M2 (수집/DB) ---
-    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.3'
-    runtimeOnly 'org.postgresql:postgresql'
-    // 내장 DB(DB_URL 을 비우면 사용): 실제 PostgreSQL 바이너리를 자식 프로세스로 띄운다 — Docker 없이 실행 파일 하나로 돌리기 위함.
-    implementation('io.zonky.test:embedded-postgres:2.0.7') {
-        exclude group: 'io.zonky.test.postgres', module: 'embedded-postgres-binaries-linux-amd64-alpine'
-    }
-    runtimeOnly 'io.zonky.test.postgres:embedded-postgres-binaries-darwin-arm64v8'
+    // --- DB: SQLite 파일 하나 + JdbcClient (03 §7) ---
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'   // JdbcClient · HikariCP
+    implementation 'org.xerial:sqlite-jdbc:3.54.1.0'
 
     // --- M3 (요약/LLM) ---
     // LLM 호출은 Claude Code CLI(headless)를 통해 수행 (Enterprise 구독 사용, 별도 API 키 불필요).
@@ -52,15 +46,6 @@ tasks.named('bootJar') {
 springBoot {
     buildInfo()
 }
-
-// 빈 DB 초기화용 스키마를 jar 에 함께 넣는다(boot/Bootstrap.initSchema)
-tasks.named('processResources') {
-    from('db') {
-        include 'schema.sql'
-        into 'db'
-    }
-}
-
 
 tasks.named('test') {
     useJUnitPlatform()

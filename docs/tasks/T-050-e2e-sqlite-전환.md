@@ -3,7 +3,7 @@
 ```
 id: T-050
 담당: qa (qa)
-상태: 대기
+상태: 완료
 depends: [T-049]
 병렬: 불가            # T-049 검수(코드) 통과 뒤, T-049의 qa 확인 전에
 충돌: -
@@ -59,9 +59,13 @@ git grep -n -E '54329|pgdata|postgresql' -- e2e | wc -l     # 0
 ```
 
 ## 검증 증거
-qa가 작성: 실행한 명령, 결과 요약(통과/실패 수), 일시.
+- 일시: 2026-12-07 17:25
+- 명령: `git grep -n -E '54329|pgdata|postgresql' -- e2e | wc -l`; qa-run.sh `@core`(--up start-app.sh) 1회; qa-run.sh --seed(sqlite-jdbc로 IssueSessions.java) + `@task:T-041` 1회 (명령 원문은 보고서)
+- 결과: grep 0줄. 시드 성공(`seed: 2613 rows, boundary 2`)·`/api/issues`와 에이전트 화면이 시드 세션을 봄(TC-039 7건 중 5 통과). `@core` 12 통과 / 1 실패(TC-024 390px — T-048 qa에서 이미 실패, T-049·T-050 원인 아님). TC-039 (9) 1440px 2건 실패는 T-041 qa 때부터 기존
+- 변경 설명서: [results/T-050-e2e-sqlite-전환-qa.md](./results/T-050-e2e-sqlite-전환-qa.md)
 
 ## 이력
 | 일자 | 상태 | 내용 |
 |---|---|---|
 | 2026-12-07 | 대기 | PM 작성(T-049와 함께). T-049 코드 검수 통과 뒤 착수, 끝나면 T-049 qa 확인. 리뷰 없음 |
+| 2026-12-07 | 완료 | PM 검수. 변조 없음(HEAD 대비 상태·검증 증거만). PM 재실행: `git grep -n -E '54329\|pgdata\|postgresql' -- e2e \| wc -l` = 0. `qa-run.sh`는 재실행하지 않음(규칙) — `report.json` 대조: core 12/1/0, seed 7/2/0으로 보고서 표와 같고 `## 검증` 마지막 줄 `QA FAIL: test`가 실패 판정과 맞음. 파일 지도 대조(`e2e/` 단위): `IssueSessions.java` 수정·`start-app.sh`는 T-049 변경(설명서 표기와 같음). 증거 폴더 `.gitignore`(trace.zip·app.log·report.json) 확인, 커밋 대상에 로컬 경로 없음. 실패 3건은 모두 기존 결함 — TC-024 390px → OI-58, TC-039 ⑨ 1440 → OI-56(사용자 확인 대기, 지시서 없음). 제안(04 §8 갱신)은 PM이 04 0.27로 반영. 완료 조건 4개 충족 |

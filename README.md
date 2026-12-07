@@ -4,7 +4,7 @@
 
 > 모든 화면은 localhost 전용입니다. 메신저는 **사용자 자신의 대화 하나**(받기·보내기)만 다루며, 이슈 에이전트의 확인은 자기 대화/로컬 대시보드에서만 받습니다.
 
-- **Stack**: Java 17 · Spring Boot 3.3.5 · MyBatis · PostgreSQL 16(내장 또는 외부) · Claude Code CLI
+- **Stack**: Java 17 · Spring Boot 3.3.5 · JdbcClient · SQLite(파일 하나) · Claude Code CLI
 - **배포**: 서버는 jar + systemd([deploy/README.md](deploy/README.md)), 개발 PC 는 `java -jar` — [설치 & 실행](#설치--실행)
 - **작업 규칙**: [CLAUDE.md](CLAUDE.md)
 
@@ -87,7 +87,7 @@
 │   ├ claude.exe -p (세션별 worktree) ─▶ Claude  이슈 분석/수정/리뷰│
 │   │     └ --mcp-config: 사용자 정의 MCP                │
 │   └ 관리 페이지 · 대시보드 :8777 (localhost)                      │
-│ PostgreSQL (내장 또는 외부)                                      │
+│ SQLite (forgestead.db, 파일 하나)                                │
 └───────────────────────────────────────────────────────────────┘
 ```
 
@@ -290,7 +290,7 @@ GitHub fine-grained PAT(비공개 저장소를 쓰려면 Repository access 를 "
 
 ## 설치 & 실행
 
-실행 방식은 둘뿐입니다. 서버는 jar + systemd, 개발 PC 는 `java -jar` 입니다. 둘 다 같은 jar·같은 화면이고 내장 PostgreSQL 또는 외부 DB(`DB_URL`)를 씁니다.
+실행 방식은 둘뿐입니다. 서버는 jar + systemd, 개발 PC 는 `java -jar` 입니다. 둘 다 같은 jar·같은 화면이고 데이터는 SQLite 파일 하나(`forgestead.db`, 위치는 `DB_PATH`)에 둡니다. 3.0.0 부터 PostgreSQL 은 쓰지 않습니다.
 
 ### A. 서버 (jar + systemd)
 
@@ -298,13 +298,12 @@ GitHub fine-grained PAT(비공개 저장소를 쓰려면 Repository access 를 "
 
 ### B. 개발 PC (`java -jar`)
 
-사전 요구: JDK 17, Node.js + Claude Code CLI(로그인 완료), Git. DB 는 Docker PostgreSQL 을 쓰거나 `DB_URL` 을 비워 내장 DB 를 씁니다.
+사전 요구: JDK 17, Node.js + Claude Code CLI(로그인 완료), Git. DB 는 따로 설치할 것이 없습니다(SQLite 파일이 실행 디렉터리에 생깁니다).
 
 ```bash
-cp .env.example .env            # 1) 값 채우기 (GitHub 토큰, DB …)
-docker compose up -d postgres   # 2) DB (DB_URL 을 비우면 생략 — 내장 DB)
-gradlew.bat test bootJar        # 3) 빌드 → build/libs/forgestead.jar  (JAVA_HOME=JDK 17)
-java -jar build/libs/forgestead.jar   # 4) 실행 (작업 디렉터리 = 홈: .env · logs/ · work/ · 내장 DB 가 여기에 생김)
+cp .env.example .env            # 1) 값 채우기 (GitHub 토큰 …)
+gradlew.bat test bootJar        # 2) 빌드 → build/libs/forgestead.jar  (JAVA_HOME=JDK 17)
+java -jar build/libs/forgestead.jar   # 3) 실행 (작업 디렉터리 = 홈: .env · logs/ · work/ · forgestead.db 가 여기에 생김)
 ```
 
 - `.env` 가 없으면 첫 기동이 틀을 만듭니다(메신저 없음 모드). 채운 뒤 다시 실행합니다.
@@ -366,7 +365,7 @@ java -jar build/libs/forgestead.jar   # 4) 실행 (작업 디렉터리 = 홈: .e
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` / `TELEGRAM_API_URL` | Telegram 어댑터용(`PLATFORM_MESSENGER=telegram` 일 때). 봇 토큰(비밀값, 비어도 기동 — 설치 점검이 알림, 자식 프로세스에는 전달되지 않음) · 허용할 1:1 대화 id(정수) · Bot API 주소(기본 `https://api.telegram.org`, https 만 · userinfo·쿼리·`#` 불가) |
 | `BOT_JAVA_OPTS`(환경변수) | 봇 JVM 옵션. 기본 `-XX:+UseSerialGC -Xms32m -Xmx512m -XX:TieredStopAtLevel=1`(로컬 경량 운용) |
 | `ISSUE_WORK_DIR` | 에이전트 작업 디렉터리(clone·worktree·MCP 설정·스킬 파일). **이 저장소 밖 경로로 지정** — 안에 두면 에이전트 세션이 이 저장소의 CLAUDE.md 를 읽는다 |
-| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` / `ADMIN_PORT` | PostgreSQL(`DB_URL` 을 **비우면 내장 DB**, 포트는 `DB_EMBEDDED_PORT` 기본 54329) · 관리 페이지 포트(8777) |
+| `DB_PATH` / `DB_SYNCHRONOUS` / `ADMIN_PORT` | SQLite 파일 위치(기본 실행 디렉터리의 `forgestead.db`) · `NORMAL`(기본)\|`FULL` · 관리 페이지 포트(8777). 옛 `DB_URL`·`DB_USERNAME`·`DB_PASSWORD`·`DB_EMBEDDED_PORT` 는 무시하고 경고만 남깁니다 |
 | `ACCESS_ALLOWED_ORIGINS` | 상태를 바꾸는 요청(경로와 무관하게 `GET`·`HEAD`·`OPTIONS` 외 전부)에서 루프백 외에 허용할 `Origin`(쉼표 구분, 정확히 일치, 기본 빈 값 = 루프백만). `tailscale serve` 뒤에서 쓸 때 `https://<MagicDNS 이름>:8443`. `Origin` 이 없는 요청(curl)은 통과 |
 | `CLAUDE_EXE_COMMAND` | Claude Code 실행 파일 경로. 비우면 자동 탐색(PATH → npm 전역 → `~/.local/bin` → Homebrew) |
 | `DEV_AGENT_HOME` / `DEV_AGENT_JAVA_OPTS`(환경변수) | 실행 파일 모드의 홈 폴더(기본 `~/.dev-agent`) · 앱 JVM 옵션 |
@@ -377,7 +376,8 @@ java -jar build/libs/forgestead.jar   # 4) 실행 (작업 디렉터리 = 홈: .e
 
 ```
 src/main/java/io/github/forgestead/
-  boot/       Bootstrap(.env 틀·메신저 없음 모드·내장 DB·초기 스키마) · EmbeddedDb
+  boot/       Bootstrap(.env 틀·메신저 없음 모드·DB 파일 위치)
+  db/         SqliteDatabase(writer 풀 1 + 읽기 전용 풀 4) · Schema(user_version 단계 파일) · Dates(날짜 변환) · Rows
   routine/    Routine · RoutineMapper · RoutineService(예약 질의: 1분 틱 → 질의 접수)
   config/     Gw/Platform/Claude/Issue/Mcp Properties(record)
   messenger/  MessengerPort(포트: 자기 대화 받기·보내기) · MessengerService(알림 유형 켜고 끄기) · IncomingMessage/SelfInbox/SelfMessage · none/(메신저 없음 어댑터) · telegram/(Telegram 어댑터)

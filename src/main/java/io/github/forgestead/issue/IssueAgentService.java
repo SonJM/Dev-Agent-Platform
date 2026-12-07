@@ -1,6 +1,7 @@
 package io.github.forgestead.issue;
 
 import jakarta.annotation.PostConstruct;
+import io.github.forgestead.platform.WorkerShutdown;
 import jakarta.annotation.PreDestroy;
 import io.github.forgestead.admin.SettingService;
 import io.github.forgestead.agent.CodingAgent;
@@ -145,9 +146,6 @@ public class IssueAgentService {
             log.info("GitHub 이슈 에이전트 비활성(issue.enabled=false)");
             return;
         }
-        sessions.ensureTable();
-        sessions.ensureColumns();
-        events.ensureTable();
         // 재기동 시 작업 중(ANALYZING/FIXING/VERIFYING/PUSHING)이던 세션은 중간 상태를 알 수 없으므로 실패 처리 → 재시작 가능
         for (IssueSession active : sessions.findActiveAll()) {
             if (!active.isWaiting()) {
@@ -172,8 +170,8 @@ public class IssueAgentService {
 
     @PreDestroy
     void shutdown() {
-        worker.shutdownNow();
-        prefetchWorker.shutdownNow();
+        // DB 체크포인트 전에 워커를 상한 안에 내린다(SqliteDatabase 는 저장소를 통해 이 빈보다 먼저 만들어져 나중에 닫힌다)
+        WorkerShutdown.stop("이슈", worker, prefetchWorker);
     }
 
     public boolean enabled() {
@@ -934,7 +932,7 @@ public class IssueAgentService {
     }
 
     private void analyze(long id) {
-        IssueSession s = sessions.find(id);
+        IssueSession s = sessions.findFresh(id);
         if (s == null || !IssueSession.ANALYZING.equals(s.getState())) {
             return;                                   // startNextIfIdle 이 선점(NEW→ANALYZING)하지 못했거나 그 사이 중단됨
         }
@@ -980,7 +978,7 @@ public class IssueAgentService {
     }
 
     private boolean runPreAnalysis(long id) {
-        IssueSession s = sessions.find(id);
+        IssueSession s = sessions.findFresh(id);
         events.emit(id, IssueEvent.STATE, IssueSession.NEW + " → " + IssueSession.PREPARING, IssueSession.PREPARING);
         log.info("이슈 {} 선분석 시작", s.ref());
         try {
@@ -1023,7 +1021,7 @@ public class IssueAgentService {
         if (activeCount() >= concurrency || sessions.claimState(id, IssueSession.READY, IssueSession.DESIGN_WAIT) != 1) {
             return;
         }
-        IssueSession s = sessions.find(id);
+        IssueSession s = sessions.findFresh(id);
         s.setState(IssueSession.READY);               // transition 로그용 from 상태
         toWait(s, IssueSession.DESIGN_WAIT);
         events.emit(id, IssueEvent.INFO, "선분석 결과 제시 — 사용자 확인 대기");
@@ -1183,7 +1181,7 @@ public class IssueAgentService {
             return false;
         }
         events.emit(id, IssueEvent.STATE, from + " → " + IssueSession.ABORTED, IssueSession.ABORTED);
-        IssueSession cur = sessions.find(id);
+        IssueSession cur = sessions.findFresh(id);
         if (cur == null) {
             log.warn("이슈 세션 {} 중단 직후 조회 실패 — 정리·알림 생략", id);
             return true;

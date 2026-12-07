@@ -1,13 +1,19 @@
 // Synthetic issue_session / issue_event seed for the QA instance (T-012 screen checks).
-// Run (single-file source mode, PostgreSQL JDBC driver on the class path):
-//   java -cp <postgresql.jar> e2e/seed/IssueSessions.java [--dry-run]
-// Injection path: SQL against the QA embedded DB (127.0.0.1:54329) - no API creates sessions.
+// Run (single-file source mode, sqlite-jdbc driver on the class path):
+//   java -cp <sqlite-jdbc.jar> e2e/seed/IssueSessions.java [--dry-run] [<db file>]
+// Driver jar: the app jar bundles it (BOOT-INF/lib/sqlite-jdbc-*.jar) - extract it to a scratch folder.
+// DB file: argument, else env QA_DB_PATH, else e2e/test-results/qa-home/forgestead.db (run from the repo root).
+// Injection path: SQL straight into the QA app's SQLite file (busy_timeout set, so the app may be running)
+// - no API creates sessions. Dates are computed here in UTC as YYYY-MM-DDTHH:MM:SS.sssZ (03 section 7.2).
 // Scale: 07 section 3 assumes "hundreds" of sessions (300) -> seed 2x = 600. One heavy session
 // carries 2000 events ("thousands" per session). Deterministic: fixed Random seed, fixed offsets.
 // Only DONE/FAILED/ABORTED/DESIGN_WAIT/REVIEW_WAIT states are used so that no worker picks a row up.
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Random;
 
 public class IssueSessions {
@@ -16,16 +22,19 @@ public class IssueSessions {
     static final int HEAVY_EVENTS = 2000;
     static final String FAKE = "http://127.0.0.1:9/";
     static final String MAIN = "qa-group/qa-sample";
+    static final DateTimeFormatter ISO_UTC = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC);
+    static final Instant NOW = Instant.now();
     static final String[] KINDS = {"STATE", "INFO", "REPLY", "CLAUDE", "TOOL", "TOOL_RESULT", "TEXT", "GIT", "REMOTE", "ERROR"};
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 0 && args[0].equals("--dry-run")) {
+        boolean dry = args.length > 0 && args[0].equals("--dry-run");
+        if (dry) {
             System.out.println("seed: " + (6 + 11 + HEAVY_EVENTS + BULK) + " rows, boundary 2");
             return;
         }
         int rows = 0;
         int boundary = 0;
-        try (Connection c = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:54329/postgres", "postgres", "")) {
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + dbPath(args) + "?busy_timeout=30000")) {
             c.setAutoCommit(false);
             // Named sessions (issue numbers 9001-9006) used by the T-012 assertions.
             long wait = session(c, MAIN, 9001, "설계 확인 대기 이슈", "DESIGN_WAIT", null, null, 0);
@@ -52,13 +61,20 @@ public class IssueSessions {
         System.out.println("seed: " + rows + " rows, boundary " + boundary);
     }
 
+    static String dbPath(String[] args) {
+        for (String a : args) if (!a.startsWith("--")) return a;
+        String env = System.getenv("QA_DB_PATH");
+        return env != null && !env.isEmpty() ? env : "e2e/test-results/qa-home/forgestead.db";
+    }
+
     static long session(Connection c, String project, long number, String title, String state, String prPath, String branch, int rounds) throws Exception {
         String sql = "INSERT INTO issue_session (project_path, issue_number, issue_title, issue_url, state, branch_name, pr_url, feedback_rounds, created_at, updated_at)"
-                + " VALUES (?,?,?,?,?,?,?,?, now() - interval '2 hour', now() - (? * interval '1 minute')) RETURNING id";
+                + " VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING id";
         try (PreparedStatement p = c.prepareStatement(sql)) {
             p.setString(1, project); p.setLong(2, number); p.setString(3, title);
             p.setString(4, FAKE + project + "/issues/" + number); p.setString(5, state); p.setString(6, branch);
-            p.setString(7, prPath == null ? null : FAKE + project + "/" + prPath); p.setInt(8, rounds); p.setInt(9, (int) (number % 500));
+            p.setString(7, prPath == null ? null : FAKE + project + "/" + prPath); p.setInt(8, rounds); p.setString(9, ISO_UTC.format(NOW.minus(2, ChronoUnit.HOURS)));
+            p.setString(10, ISO_UTC.format(NOW.minus(number % 500, ChronoUnit.MINUTES)));
             var rs = p.executeQuery(); rs.next(); return rs.getLong(1);
         }
     }

@@ -1,6 +1,8 @@
 package io.github.forgestead.research;
 
+import io.github.forgestead.platform.WorkerShutdown;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import io.github.forgestead.admin.SettingService;
 import io.github.forgestead.config.IssueProperties;
 import io.github.forgestead.config.ResearchProperties;
@@ -99,15 +101,17 @@ public class ResearchService {
         this.adminPort = adminPort;
     }
 
+    @PreDestroy
+    void shutdown() {
+        WorkerShutdown.stop("질의", worker);
+    }
+
     @PostConstruct
     void init() {
         if (!enabled()) {
             log.info("질의 워크플로우 비활성(research.enabled=false 또는 issue.enabled=false)");
             return;
         }
-        jobs.ensureTable();
-        jobs.ensureIndex();
-        jobs.ensureColumns();
         // 재기동 시 RUNNING 이던 질의는 중간 상태를 알 수 없으므로 실패 처리(후속 질문으로 같은 세션을 이어갈 수는 있다)
         for (ResearchJob j : jobs.findByState(ResearchJob.RUNNING)) {
             j.setState(ResearchJob.FAILED);

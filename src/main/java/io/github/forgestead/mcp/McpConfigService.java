@@ -51,13 +51,6 @@ public class McpConfigService {
 
     @PostConstruct
     void init() {
-        if (props.enabled() && serverMapper != null) {
-            try {
-                serverMapper.ensureTable();
-            } catch (RuntimeException e) {
-                log.warn("mcp_server 테이블 준비 실패(사용자 정의 서버 없이 진행): {}", e.toString());
-            }
-        }
         rebuild();
     }
 

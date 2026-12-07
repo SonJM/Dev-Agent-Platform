@@ -8,14 +8,6 @@ spring:
       cache:
         cachecontrol:
           no-cache: true   # 화면 파일은 매번 변경 여부만 확인(바뀌지 않았으면 304) — 새 버전으로 재기동한 뒤 옛 화면이 남지 않게
-  datasource:
-    url: ${DB_URL:}                  # 비우면 내장 PostgreSQL(boot/EmbeddedDb) — Docker 불필요
-    username: ${DB_USERNAME:}
-    password: ${DB_PASSWORD:}
-    driver-class-name: org.postgresql.Driver
-    hikari:                        # 로컬 단일 사용자 플랫폼: 커넥션은 폴러·워커 몇 개면 충분(기본 10 → 5)
-      maximum-pool-size: 5
-      minimum-idle: 1
   task:
     scheduling:
       pool:
@@ -47,10 +39,10 @@ platform:
     notify-on-startup: true           # 기동 시 "나에게 보내기"로 시작 알림
     alert-cooldown-minutes: 30        # 오류 알림 최소 간격(스팸 방지)
 
-mybatis:
-  configuration:
-    map-underscore-to-camel-case: true
-    default-enum-type-handler: org.apache.ibatis.type.EnumTypeHandler
+# 데이터베이스: SQLite 파일 하나(03 §7). writer 풀 1 + 읽기 전용 풀 4(db/SqliteDatabase). Spring 의 DataSource 자동 구성은 쓰지 않는다.
+db:
+  path: ${DB_PATH:forgestead.db}          # 상대 경로는 실행 디렉터리 기준. Bootstrap 이 절대 경로로 정해 시스템 속성 db.path 로 넘긴다
+  synchronous: ${DB_SYNCHRONOUS:NORMAL}   # NORMAL(기본) | FULL — OS 충돌 때 마지막 몇 커밋 손실 가능(NORMAL), 쓰기 2.6~6배 느림(FULL)
 
 # Claude Code CLI(headless) 실행 파일 — 코딩 에이전트가 쓴다 (구독 로그인, API 키 불필요)
 claude:
@@ -136,7 +128,7 @@ logging:
       total-size-cap: 100MB
   level:
     root: INFO
-    # 기본 INFO. DEBUG 로 두면 MyBatis 가 폴링마다 SQL 과 파라미터(메시지 본문 포함)를 찍어 로그의 90% 가까이를 차지한다(11-16 실측).
+    # 기본 INFO. DEBUG 로 두면 폴링마다 쿼리 로그가 쌓여 로그의 90% 가까이를 차지한다(11-16 실측, 당시 MyBatis).
     # 문제를 추적할 때만 LOG_LEVEL_APP=DEBUG 로 올린다.
     io.github.forgestead: ${LOG_LEVEL_APP:INFO}
 

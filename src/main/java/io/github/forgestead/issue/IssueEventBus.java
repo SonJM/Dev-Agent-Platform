@@ -39,24 +39,11 @@ public class IssueEventBus {
         return t;
     });
 
-    /** kind GITLAB → REMOTE 개명을 이미 마쳤다는 bot_setting 플래그(전체 스캔을 한 번만 돌리려고). */
-    static final String KIND_RENAMED_KEY = "issue_event_kind_renamed";
-
     private final SettingService settings;
 
     public IssueEventBus(IssueEventMapper mapper, SettingService settings) {
         this.mapper = mapper;
         this.settings = settings;
-    }
-
-    /** 멱등. 호출처(IssueAgentService, MaintainService)가 모두 이 경로를 쓴다. */
-    public void ensureTable() {
-        mapper.ensureTable();
-        if (!"1".equals(settings.getRaw(KIND_RENAMED_KEY))) {
-            mapper.renameLegacyKind();
-            settings.setRaw(KIND_RENAMED_KEY, "1");
-        }
-        mapper.ensureIndex();
     }
 
     public IssueEvent emit(long sessionId, String kind, String message) {
@@ -69,7 +56,7 @@ public class IssueEventBus {
         try {
             mapper.insert(e);
         } catch (RuntimeException ex) {
-            log.warn("issue_event 기록 실패({} {}): {}", kind, abbreviate(message, 60), ex.toString());
+            log.error("issue_event 기록 실패({} {})", kind, abbreviate(message, 60), ex);
         }
         broadcast(e);
         return e;
@@ -96,7 +83,7 @@ public class IssueEventBus {
         try {
             mapper.deleteBySession(sessionId);
         } catch (RuntimeException ex) {
-            log.warn("issue_event 정리 실패 session={}: {}", sessionId, ex.toString());
+            log.error("issue_event 정리 실패 session={}", sessionId, ex);
         }
     }
 

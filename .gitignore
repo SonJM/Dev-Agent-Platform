@@ -34,3 +34,8 @@ pgdata-embedded/
 pg-bin/
 
 .taste-skill/
+
+# SQLite DB file (DB_PATH default forgestead.db) + WAL/SHM side files
+*.db
+*.db-wal
+*.db-shm

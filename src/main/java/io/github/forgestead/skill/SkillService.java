@@ -50,7 +50,6 @@ public class SkillService {
     @PostConstruct
     void init() {
         try {
-            mapper.ensureTable();
             seedDefaults();
             reload();
         } catch (RuntimeException e) {

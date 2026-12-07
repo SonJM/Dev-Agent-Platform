@@ -113,10 +113,12 @@ class AbortQueuedSessionTest {
     }
 
     private void wireStore() {
-        when(sessions.find(anyLong())).thenAnswer(inv -> {
+        org.mockito.stubbing.Answer<IssueSession> byId = inv -> {
             IssueSession s = store.get(inv.<Long>getArgument(0));
             return s == null ? null : copy(s);
-        });
+        };
+        when(sessions.find(anyLong())).thenAnswer(byId);
+        when(sessions.findFresh(anyLong())).thenAnswer(byId);
         when(sessions.findByIssue(anyString(), anyLong())).thenAnswer(inv -> store.values().stream()
                 .filter(s -> s.getProjectPath().equals(inv.getArgument(0)) && s.getIssueNumber() == inv.<Long>getArgument(1))
                 .findFirst().map(AbortQueuedSessionTest::copy).orElse(null));
@@ -393,6 +395,10 @@ class AbortQueuedSessionTest {
                 s.setState(IssueSession.PREPARING);     // 읽은 직후 선분석이 선점
             }
             return read;
+        });
+        when(sessions.findFresh(anyLong())).thenAnswer(inv -> {
+            IssueSession s = store.get(inv.<Long>getArgument(0));
+            return s == null ? null : copy(s);
         });
         CountDownLatch release = new CountDownLatch(1);
         CountDownLatch busy = new CountDownLatch(2);

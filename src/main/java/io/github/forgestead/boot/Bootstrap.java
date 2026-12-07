@@ -7,11 +7,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -19,24 +17,33 @@ import java.util.Map;
  * <ol>
  *   <li>{@code .env} 가 없으면 주석 달린 틀을 만들어 둔다(값은 비어 있음 — 사용자가 채운다).</li>
  *   <li>메신저 어댑터의 기본값은 {@code none}(application.yml) — 화면·에이전트·질의는 메신저 없이 동작한다.</li>
- *   <li>{@code DB_URL} 이 없으면 내장 PostgreSQL 을 띄우고 접속 정보를 시스템 속성으로 넘긴다.</li>
- *   <li>빈 DB 면 {@code db/schema.sql} 로 초기 스키마를 만든다(이후 변경은 각 매퍼의 ensureTable 이 맡는다).</li>
+ *   <li>DB 파일 위치를 정한다: {@code DB_PATH}(없으면 실행 디렉터리의 {@code forgestead.db} — OI-75 가정). 상위 디렉터리가 없으면 만든다.
+ *       파일 열기와 스키마 적용은 Spring 의 {@code db/SqliteDatabase} 가 한다.</li>
+ *   <li>옛 PostgreSQL 설정({@code DB_URL} 등)이 있으면 무시하고 경고만 남긴다.</li>
  * </ol>
  * 우선순위는 OS 환경변수 → {@code .env}. 여기서 정한 값은 시스템 속성이라 application.yml 보다 앞선다.
  */
 public final class Bootstrap {
 
-    /** 내장 DB 기본 포트(외부 PostgreSQL 기본 5432 와 겹치지 않게). */
-    static final int EMBEDDED_PORT = 54329;
+    /** 3.0.0 은 PostgreSQL 을 쓰지 않는다 — 설정돼 있어도 무시하는 옛 키(값은 읽지도, 기록하지도 않는다). */
+    static final List<String> IGNORED_PG_KEYS = List.of("DB_URL", "DB_USERNAME", "DB_PASSWORD", "DB_EMBEDDED_PORT");
 
-    private static volatile String dbMode = "external";
+    /** 기본 DB 파일 이름(OI-75 가정, 최종 위치·이름은 패키징 단계에서 정한다). */
+    static final String DEFAULT_DB_FILE = "forgestead.db";
+
+    private static volatile List<String> ignoredPgKeys = List.of();
 
     private Bootstrap() {
     }
 
-    /** DB 방식: embedded(내장) | external(DB_URL 지정). 설치 점검 화면 표시용. */
+    /** DB 방식 표시값(설치 점검·상태 화면용). 3.0.0 부터 항상 sqlite. */
     public static String dbMode() {
-        return dbMode;
+        return "sqlite";
+    }
+
+    /** 무시된 옛 PostgreSQL 설정 키 이름들(값 없음). 설치 점검의 경고에 쓴다. */
+    public static List<String> ignoredPgKeys() {
+        return ignoredPgKeys;
     }
 
     public static void prepare() {
@@ -51,64 +58,37 @@ public final class Bootstrap {
             say("WARN " + legacyWarning);
         }
 
-        String url = val(env, "DB_URL");
-        String user = val(env, "DB_USERNAME");
-        String pw = val(env, "DB_PASSWORD");
-        if (blank(url)) {
-            int port = parseInt(val(env, "DB_EMBEDDED_PORT"), EMBEDDED_PORT);
-            EmbeddedDb.start(home.resolve("pgdata-embedded"), home.resolve("pg-bin"), port);
-            url = "jdbc:postgresql://127.0.0.1:" + port + "/postgres";
-            user = "postgres";
-            pw = "";
-            dbMode = "embedded";
-            System.setProperty("spring.datasource.url", url);
-            System.setProperty("spring.datasource.username", user);
-            System.setProperty("spring.datasource.password", pw);
+        ignoredPgKeys = findIgnoredPgKeys(env);
+        if (!ignoredPgKeys.isEmpty()) {
+            say("WARN 3.0.0 은 PostgreSQL 을 쓰지 않습니다. 설정된 " + String.join("·", ignoredPgKeys)
+                    + " 는 무시합니다 — 옛 설정은 구성 묶음으로 옮기세요.");
         }
+        Path dbFile = resolveDbFile(home, val(env, "DB_PATH"));
+        System.setProperty("db.path", dbFile.toString());
+        say("DB 파일: " + dbFile.getFileName());
+    }
+
+    /** DB_PATH(상대 경로는 홈 기준)를 절대 경로로. 비면 홈의 forgestead.db. 상위 디렉터리가 없으면 만든다. */
+    static Path resolveDbFile(Path home, String configured) {
+        Path file = blank(configured) ? home.resolve(DEFAULT_DB_FILE) : home.resolve(configured.strip()).normalize();
         try {
-            initSchema(url, user, pw);
-        } catch (Exception e) {
-            // 외부 DB 가 아직 안 떴을 수 있다 — 스키마 확인은 건너뛰고 Spring 이 접속을 재시도하게 둔다
-            say("스키마 확인을 건너뜁니다: " + e.getMessage());
+            if (file.getParent() != null) {
+                Files.createDirectories(file.getParent());
+            }
+        } catch (IOException e) {
+            say("DB 디렉터리를 만들지 못했습니다: " + e.getMessage());
         }
+        return file;
     }
 
-    /** {@code bot_setting} 테이블이 없을 때만(빈 DB) 초기 스키마를 실행한다. DROP 문은 빼고 실행한다. */
-    static void initSchema(String url, String user, String pw) throws Exception {
-        try (Connection c = DriverManager.getConnection(url, user, pw == null ? "" : pw); Statement st = c.createStatement()) {
-            try (ResultSet rs = st.executeQuery("SELECT to_regclass('public.bot_setting')")) {
-                if (rs.next() && rs.getString(1) != null) {
-                    return;
-                }
-            }
-            String sql;
-            try (InputStream in = new ClassPathResource("db/schema.sql").getInputStream()) {
-                sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            }
-            int n = 0;
-            for (String stmt : splitStatements(sql)) {
-                st.execute(stmt);
-                n++;
-            }
-            say("빈 DB 에 초기 스키마를 만들었습니다(" + n + "개 문).");
-        }
-    }
-
-    /** 주석·DROP 문을 걷어 내고 세미콜론으로 나눈다(schema.sql 은 문자열 안에 세미콜론을 쓰지 않는다). */
-    static java.util.List<String> splitStatements(String sql) {
-        StringBuilder body = new StringBuilder();
-        for (String line : sql.split("\\r?\\n")) {
-            int i = line.indexOf("--");
-            body.append(i >= 0 ? line.substring(0, i) : line).append('\n');
-        }
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (String s : body.toString().split(";")) {
-            String t = s.strip();
-            if (!t.isEmpty() && !t.regionMatches(true, 0, "DROP ", 0, 5)) {
-                out.add(t);
+    private static List<String> findIgnoredPgKeys(Map<String, String> env) {
+        List<String> found = new ArrayList<>();
+        for (String k : IGNORED_PG_KEYS) {
+            if (!blank(val(env, k))) {
+                found.add(k);
             }
         }
-        return out;
+        return List.copyOf(found);
     }
 
     // ---------------------------------------------------------------- .env
@@ -158,14 +138,6 @@ public final class Bootstrap {
 
     static boolean blank(String s) {
         return s == null || s.isBlank();
-    }
-
-    private static int parseInt(String s, int def) {
-        try {
-            return blank(s) ? def : Integer.parseInt(s.strip());
-        } catch (NumberFormatException e) {
-            return def;
-        }
     }
 
     static void say(String msg) {

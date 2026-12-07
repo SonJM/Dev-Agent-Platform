@@ -11,7 +11,8 @@ import io.github.forgestead.admin.SettingService;
 import io.github.forgestead.messenger.MessengerService;
 import io.github.forgestead.platform.Os;
 import io.github.forgestead.platform.PortHealth;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -33,7 +34,7 @@ public class Doctor {
 
     private static final long TTL_MS = 60_000;
 
-    private final JdbcTemplate jdbc;
+    private final JdbcClient jdbc;
     private final CodingAgent agent;
     private final MessengerService messenger;
     private final IssueProperties issueProps;
@@ -44,7 +45,7 @@ public class Doctor {
     private volatile List<Map<String, Object>> cache;
     private volatile long cachedAt;
 
-    public Doctor(JdbcTemplate jdbc, CodingAgent agent, MessengerService messenger, IssueProperties issueProps, GitHubProperties github,
+    public Doctor(@Qualifier("reader") JdbcClient jdbc, CodingAgent agent, MessengerService messenger, IssueProperties issueProps, GitHubProperties github,
                   GitHubClient githubClient, SettingService settings) {
         this.jdbc = jdbc;
         this.agent = agent;
@@ -99,13 +100,23 @@ public class Doctor {
     }
 
     private Map<String, Object> database() {
-        String mode = "embedded".equals(Bootstrap.dbMode()) ? "내장 PostgreSQL" : "외부 PostgreSQL(DB_URL)";
         try {
-            String v = jdbc.queryForObject("SHOW server_version", String.class);
-            return check("db", "데이터베이스", "ok", mode + " " + v, null);
+            String v = jdbc.sql("select sqlite_version()").query(String.class).single();
+            String where = Bootstrap.dbMode() + " " + v + " · 파일 " + dbFileName();
+            if (!Bootstrap.ignoredPgKeys().isEmpty()) {
+                return check("db", "데이터베이스", "warn", where + " — 3.0.0 은 PostgreSQL 을 쓰지 않습니다("
+                        + String.join("·", Bootstrap.ignoredPgKeys()) + " 무시)",
+                        "3.0.0 은 PostgreSQL 을 쓰지 않습니다 — 옛 설정(DB_URL 등)은 .env 에서 지우고 구성 묶음으로 옮기세요.");
+            }
+            return check("db", "데이터베이스", "ok", where, null);
         } catch (RuntimeException e) {
-            return check("db", "데이터베이스", "fail", mode + " 접속 실패: " + rootMessage(e), "DB_URL/DB_USERNAME/DB_PASSWORD 를 확인하거나, 비워서 내장 DB 를 쓰세요.");
+            return check("db", "데이터베이스", "fail", "SQLite 열기 실패: " + rootMessage(e), "DB_PATH 위치에 쓰기 권한이 있는지 확인하세요.");
         }
+    }
+
+    private static String dbFileName() {
+        String p = System.getProperty("db.path");
+        return p == null ? "forgestead.db" : Path.of(p).getFileName().toString();
     }
 
     private Map<String, Object> codingAgent() {

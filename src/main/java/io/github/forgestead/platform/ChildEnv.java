@@ -21,7 +21,7 @@ public final class ChildEnv {
      * 같은 설정에 직접 닿는 이름({@code SPRING_DATASOURCE_*})을 모두 담는다. 비교는 대소문자를 구분하지 않는다.
      */
     public static final List<String> SECRET_KEYS = List.of(
-            "DB_URL", "DB_USERNAME", "DB_PASSWORD",
+            "DB_URL", "DB_USERNAME", "DB_PASSWORD",   // 3.0.0 은 쓰지 않지만 옛 .env 값이 자식 프로세스로 새지 않게 남긴다. DB_PATH 는 비밀값이 아니라 넣지 않는다
             "SPRING_DATASOURCE_URL", "SPRING_DATASOURCE_USERNAME", "SPRING_DATASOURCE_PASSWORD",
             "GITHUB_TOKEN", "TELEGRAM_BOT_TOKEN", "GITLAB_TOKEN");   // GITLAB_TOKEN: 옛 .env 에 값이 남아 있을 수 있어 자식 프로세스로 새지 않게 일부러 남긴 옛 이름(T-011)
 

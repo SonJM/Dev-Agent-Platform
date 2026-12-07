@@ -1,6 +1,8 @@
 package io.github.forgestead.maintain;
 
+import io.github.forgestead.platform.WorkerShutdown;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import io.github.forgestead.admin.SettingService;
 import io.github.forgestead.agent.CodingAgent;
 import io.github.forgestead.config.MaintainProperties;
@@ -120,15 +122,17 @@ public class MaintainService {
                 && Files.isDirectory(dir.resolve("src").resolve("main").resolve("java"));
     }
 
+    @PreDestroy
+    void shutdown() {
+        WorkerShutdown.stop("플랫폼 관리", worker);
+    }
+
     @PostConstruct
     void init() {
         if (!enabled()) {
             log.info("플랫폼 관리 비활성: {}", disabledReason);
             return;
         }
-        turns.ensureTable();
-        turns.ensureIndex();
-        events.ensureTable();                         // GitHub 이 꺼져 있어도 이벤트 테이블은 필요하다(멱등)
         // 재기동 시 진행 중이던 요청: 중간 상태를 알 수 없으므로 실패로 닫는다. 작업트리의 변경과 세션은 남아 있어 이어서 요청할 수 있다
         for (MaintainTurn t : turns.findActive()) {
             boolean started = MaintainTurn.RUNNING.equals(t.getState());

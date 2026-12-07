@@ -1,38 +1,38 @@
 package io.github.forgestead.notify;
 
-import org.apache.ibatis.annotations.Delete;
-import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
+import io.github.forgestead.db.Rows;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-@Mapper
-public interface NotificationMapper {
+/** notification 저장소. 쓰기는 writer, 조회는 reader. */
+@Repository
+public class NotificationMapper {
 
-    /** 기동 시 멱등 생성 (db/schema.sql 과 동일 정의). */
-    @Update("""
-            CREATE TABLE IF NOT EXISTS notification (
-                id          BIGSERIAL    PRIMARY KEY,
-                kind        VARCHAR(16)  NOT NULL,
-                level       VARCHAR(8)   NOT NULL,
-                title       VARCHAR(200) NOT NULL,
-                body        TEXT,
-                link        VARCHAR(200),
-                created_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
-            )
-            """)
-    void ensureTable();
+    private final JdbcClient writer;
+    private final JdbcClient reader;
 
-    @Insert("INSERT INTO notification (kind, level, title, body, link) VALUES (#{kind}, #{level}, #{title}, #{body}, #{link})")
-    int insert(Notification n);
+    public NotificationMapper(@Qualifier("writer") JdbcClient writer, @Qualifier("reader") JdbcClient reader) {
+        this.writer = writer;
+        this.reader = reader;
+    }
 
-    @Select("SELECT * FROM notification ORDER BY id DESC LIMIT #{limit}")
-    List<Notification> recent(@Param("limit") int limit);
+    public int insert(Notification n) {
+        return writer.sql("INSERT INTO notification (kind, level, title, body, link) VALUES (:kind, :level, :title, :body, :link)")
+                .param("kind", n.getKind()).param("level", n.getLevel()).param("title", n.getTitle())
+                .param("body", n.getBody()).param("link", n.getLink()).update();
+    }
+
+    public List<Notification> recent(int limit) {
+        return reader.sql("SELECT * FROM notification ORDER BY id DESC LIMIT :limit").param("limit", limit)
+                .query(Rows.of(Notification.class)).list();
+    }
 
     /** 최근 keep 건만 남긴다. */
-    @Delete("DELETE FROM notification WHERE id <= (SELECT id FROM notification ORDER BY id DESC OFFSET #{keep} LIMIT 1)")
-    int prune(@Param("keep") int keep);
+    public int prune(int keep) {
+        return writer.sql("DELETE FROM notification WHERE id <= (SELECT id FROM notification ORDER BY id DESC LIMIT 1 OFFSET :keep)")
+                .param("keep", keep).update();
+    }
 }

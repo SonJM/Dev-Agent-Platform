@@ -208,7 +208,7 @@ public class UsageService {
         try {
             settings.setRaw(KEY_PLAN_SNAPSHOT, JSON.writeValueAsString(plan));
         } catch (Exception e) {
-            log.debug("구독 사용률 스냅샷 저장 실패(무시): {}", e.toString());
+            log.error("구독 사용률 스냅샷 저장 실패(흐름은 계속)", e);
         }
     }
 
@@ -275,8 +275,10 @@ public class UsageService {
                     return n;
                 }
             }
-        } catch (RuntimeException ignore) {
-            // 설정 조회 실패면 기본값
+        } catch (NumberFormatException ignore) {
+            // 값 형식이 틀리면 기본값
+        } catch (RuntimeException e) {
+            log.error("용량 설정 조회 실패(기본값 사용)", e);
         }
         return defaultBudget;
     }
@@ -299,7 +301,7 @@ public class UsageService {
                 sum += num(r.get("input_tokens")) + num(r.get("cache_read")) + num(r.get("cache_create")) + num(r.get("output_tokens"));
             }
         } catch (RuntimeException e) {
-            log.debug("사용량 조회 실패(무시): {}", e.toString());
+            log.error("사용량 조회 실패(0으로 계산)", e);
         }
         return sum;
     }
@@ -314,17 +316,7 @@ public class UsageService {
             settings.setRaw(KEY_CAPACITY, String.valueOf(used));
             log.info("사용량 한도 용량 학습: 5시간 {} 토큰", used);
         } catch (RuntimeException e) {
-            log.debug("용량 학습 저장 실패(무시): {}", e.toString());
-        }
-    }
-
-    @PostConstruct
-    void init() {
-        try {
-            mapper.ensureTable();
-            mapper.ensureIndex();
-        } catch (RuntimeException e) {
-            log.warn("claude_usage 테이블 준비 실패(사용량 기록 없이 진행): {}", e.toString());
+            log.error("용량 학습 저장 실패(흐름은 계속)", e);
         }
     }
 
@@ -333,7 +325,7 @@ public class UsageService {
         try {
             mapper.insert(source, stage, model == null || model.isBlank() ? "default" : model, ref, input, output, cacheRead, cacheCreate, limitHit);
         } catch (RuntimeException e) {
-            log.debug("사용량 기록 실패(무시): {}", e.toString());
+            log.error("사용량 기록 실패(호출 흐름은 막지 않음)", e);
         }
     }
 
