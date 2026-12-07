@@ -1,7 +1,7 @@
 # 03. 데이터 모델 설계서
 
 > Dev Agent — 개인 개발 서버용 에이전트 운용 플랫폼으로의 전환(2.0)
-> 버전 0.5 · 2026-12-07 · 상태: Draft
+> 버전 0.6 · 2026-12-07 · 상태: Draft
 > 대상: **PostgreSQL 16**(2.x) · **SQLite**(3.0.0, ②-a부터 — §4.2·§7)
 > 선행 문서: [02. 아키텍처 설계서](./02-architecture.md)
 
@@ -385,6 +385,8 @@ CREATE TABLE IF NOT EXISTS notification (
 
 `::` 형변환·`ILIKE`·`interval`·`date_trunc`·배열·`JSONB`는 현행에 없다. 컬럼 이름 `at`·`key`·`value`·`level`·`type`·`name`은 따옴표 없이 쓸 수 있다(시험 확인).
 
+- 문자열 `ORDER BY`(스킬·MCP 서버 이름 등)는 SQLite 기본 `BINARY` 콜레이션(바이트 순 — 대문자가 소문자보다 앞)이다. PG의 로캘 콜레이션과 순서가 다를 수 있으나 화면 목록 순서만 바뀌므로 그대로 둔다(PM, 2026-12-07 T-049 검수 — java-reviewer L-3).
+
 ### 7.4 동시성 설정
 
 | 설정 | 값 | 범위 | sqlite-jdbc에서 |
@@ -419,6 +421,8 @@ OI-67의 「3,998/4,000행 — 2행 유실」: T-045 시험 코드(`Checks.inser
 
 - `schema/00N_*.sql`을 번호 순서로, 단계마다 한 트랜잭션으로 적용하고 끝에 `PRAGMA user_version = N`. SQLite는 DDL도 트랜잭션이라 중간 실패 시 되돌려진다. `CREATE … IF NOT EXISTS`로 한 번 더 멱등(시험 확인). 적용한 파일은 고치지 않고 새 번호를 추가한다. Flyway는 쓰지 않는다.
 - 적용 시점: writer 풀이 열린 직후, 서비스가 DB를 쓰기 전, 한 곳에서만.
+- **파일의 `user_version`이 이 jar가 아는 마지막 단계 번호보다 크면 기동을 멈춘다**(새 판이 만든 DB를 옛 jar로 여는 경우 — 모르는 칸·STRICT 제약 때문에 쓰기가 하나씩 실패하며 기록이 사라진다). 오류 메시지에 파일의 번호·jar의 번호와 「새 판으로 실행하거나 백업에서 되돌리세요」를 쓴다(PM, 2026-12-07 T-049 검수 — java-reviewer M-2).
+- 단계 파일에는 **줄 단위 주석(`--`로 시작하는 줄)만** 쓴다. 문장 뒤 줄 끝 주석은 쓰지 않는다(적용기가 `;`로 문장을 나눈다 — java-reviewer L-4).
 - 없어지는 것: 매퍼의 `ensureTable`·`ensureIndex`·`ensureColumns`·`renameLegacyKind`(약 15곳), `db/schema.sql`과 `Bootstrap`의 schema.sql 실행·DROP 제거 코드, `EmbeddedDb`(zonky 내장 PostgreSQL, `pgdata-embedded/`·`pg-bin/`, 포트 54329)와 종료 훅의 DB 내리기, `Doctor`의 PG 점검 문구. `Bootstrap`에는 `.env` 틀과 DB 파일 위치 결정만 남는다. 새 DB는 옛 PG 스키마를 이어받지 않는다(D-5 A).
 
 ### 7.7 테이블 분류(이관 — D-5 A 「구성만」)
@@ -451,3 +455,4 @@ OI-67의 「3,998/4,000행 — 2행 유실」: T-045 시험 코드(`Checks.inser
 | 2026-11-24 | 0.3 | T-006 반영: 수신 커서 키를 구현체별 `messenger_cursor.<provider>`로 정정(§2). 기존 설치의 `issue_session.wait_after_seq` 컬럼은 정의에서만 빠지고 DROP하지 않는다(nullable·미사용, 서버는 Phase 2 종료 때 빈 DB로 다시 시작) |
 | 2026-12-07 | 0.4 | T-047 검수 반영: §4.2 (3.0.0) SQLite DDL 초안(10개 테이블, STRICT), §7 SQLite 설계(타입 대응·날짜 형식 ISO UTC 3자리·문장 대응·동시성 설정·쓰기 직렬화 단일 writer + 읽기 전용 풀·`user_version` 단계 파일·테이블 분류·②-a 측정). `research_job`의 `ensureTable()`/`db/schema.sql` 컬럼 차이 주의(§4.1). `synchronous=NORMAL`은 가정(OI-73), `messenger_notify_off` 묶음 포함은 OI-74 |
 | 2026-12-07 | 0.5 | 사용자 결정 반영: §7.4 `synchronous=NORMAL` 확정(OI-73), §7.7 `bot_setting.messenger_notify_off`를 ① 구성 묶음으로(OI-74, FR-707) |
+| 2026-12-07 | 0.6 | T-049 검수(1차 반려) 반영: §7.3 문자열 정렬 `BINARY` 콜레이션 수용, §7.6 `user_version`이 jar보다 크면 기동 중지·단계 파일 줄 끝 주석 금지. §4.2 인덱스는 4개(DDL 그대로 — 07 TC-043 ① 정정) |
