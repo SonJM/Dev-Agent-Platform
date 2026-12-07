@@ -3,7 +3,7 @@
 ```
 id: T-044
 담당: backend-dev (backend-dev)
-상태: 검수 요청
+상태: 완료
 depends: [T-043]
 병렬: 불가            # 저장소 전체를 치환한다. T-043 완료 뒤, 다른 진행 작업이 없을 때 단독으로(T-045가 진행 중이면 끝나거나 보류된 뒤)
 충돌: [T-043]         # build.gradle·README.md·CLAUDE.md
@@ -98,3 +98,4 @@ git status --porcelain | grep -v '^R ' | head -20
 |---|---|---|
 | 2026-12-04 | 대기 | PM 작성(P-001 §3.6). 스크립트는 `tools/`, 멱등, 바꿀 파일을 실행 때 찾음(`docs/`·`spike/` 제외), 옛 이름을 스크립트에 쓰지 않음. OI-63 이름 유지. 커밋은 메인 세션이 ①스크립트 → ②결과 → ③2.7.5 순. 리뷰 없음(PM 검수, 배선은 기동 확인) |
 | 2026-12-04 | 대기 | **PM — 착수 조건 정리(T-043·T-045 검수 뒤).** 모두 충족돼야 착수: ① T-043 `--history` 결과를 PM이 받아 T-043이 `완료` — FAIL이면 사용자의 키 교체가 끝났다고 메인 세션이 확인 ② 메인 세션이 T-043·T-045 결과를 커밋해 **작업 트리가 깨끗**(`git status --porcelain` 빈 출력 — 이 작업의 멱등 확인과 「결과만 담은 커밋」에 다른 변경이 섞이지 않게) ③ 그 커밋에 `.gitignore` 26행 `tools/` → `tools/*` + `!tools/*.sh` 반영(그래야 `tools/rename-package.sh`가 `git status`에 보이고 커밋된다) ④ 진행 중 다른 작업 없음(T-045 완료로 충족). OI-71(이력 메일)·OI-70(Boot 버전)은 착수 조건이 아니다 |
+| 2026-12-07 | 완료 | **PM 검수 완료**(커밋 3d583eb·4d51fbf·8293d02 뒤 PM 재실행). 지시서 변조 없음(PM 작성본 대비 상태·검증 증거만). ① 스크립트에 옛 패키지·group·계정 이름 0건(`git grep`) ② 커밋 4d51fbf = 162 files 476+/476-, `build.gradle`은 group·`archiveFileName`만, 8293d02는 version 한 줄 ③ `docs/`·`spike/` 밖 옛 group·옛 패키지·`dev-agent.jar` 0줄 ④ 보존 이름(T-043 시점 46fd65d 대비 HEAD) `dev-agent.log` 11/11·`dev-agent.service` 7/7·`Dev Agent` 32/32, `DEV_AGENT_` 29→30은 스크립트 자신의 보존 목록 1건(스크립트 밖 동일) ⑤ `gradlew.bat clean test bootJar` rc=0, 441개 실패·오류·건너뜀 0, `build/libs/`에 `forgestead.jar`만 ⑥ 8778 격리 기동 `/api/system/status` 200, version 2.7.5(③ 커밋 반영 뒤라 2.7.5가 맞음), stop-app.sh 정리, 8777 미접촉 ⑦ CLAUDE.md 패키지·jar 표기 스크립트로 바뀜(머리 「패키지 `io.github.forgestead`, jar 이름 `forgestead`」, `build/libs/forgestead.jar` 3곳), 남은 옛 표기 0. 참고: 검증 명령의 `start-app.sh && curl`은 `start-app.sh`가 `exec java`로 끝나지 않아 다음 명령에 닿지 않는다 — 백그라운드 실행 뒤 조회로 대신했다(T-049부터 고친 형태로 씀). 설명서 제안 ① 스크립트 1분 47초 → 기각(조직 저장소 합칠 때 한 번만 돈다, 기능 영향 없음) ② 진입 클래스·로거 이름 → OI-63 그대로. 서버 반영(jar 경로)은 BOARD 「서버 반영 단계」(T-048 2.7.6과 한 번에) |
