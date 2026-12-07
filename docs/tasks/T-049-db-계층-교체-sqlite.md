@@ -3,7 +3,7 @@
 ```
 id: T-049
 담당: backend-dev (backend-dev)
-상태: 반려
+상태: 검수 요청
 depends: [T-048]
 병렬: 불가            # 저장소 계층 전체·Bootstrap·build.gradle을 바꾼다. 다른 진행 작업이 없을 때 단독으로
 충돌: [T-048]         # BundleController·SettingService·build.gradle
@@ -135,13 +135,15 @@ git status --porcelain
 (재기동 데이터 유지·묶음 왕복·`DB_URL` WARN·Linux 시험은 설명서에 명령과 출력 끝부분을 남긴다.)
 
 ## 검증 증거
-- 일시: 2026-12-07 16:50
-- 명령: 검증 명령 전부(grep·DDL diff·`./gradlew.bat clean test bootJar`·`--tests "*SqliteWriteSerializationTest" --rerun-tasks`·8778 격리 기동·`tools/sqlite-linux-test.sh`)
-- 결과: 시험 471개 실패 0, jar 생성. TC-042 Windows·Linux NORMAL·FULL × 3회 행 손실 0·busy 0. 8778 status 200·3.0.0-alpha.1·`forgestead.db`·doctor SQLite 3.54.1·재기동 데이터 유지·묶음 왕복·`DB_URL` WARN 1줄 확인. SQL `now()` 0(AlertService 의 Java 메서드 `now()` 3줄은 정규식에 걸림 — 설명서 제안). 인덱스 4개(지시서는 3개) — 설명서 제안.
-- 변경 설명서: [results/T-049-db-계층-교체-sqlite.md](./results/T-049-db-계층-교체-sqlite.md)
+- 일시: 2026-12-07 (재작업 R1~R6 뒤)
+- 명령: 검증 명령 전부 + 재작업 검증 명령(check-ignore·ls-files·grep·`./gradlew.bat clean test bootJar`·`--tests "*SqliteWriteSerializationTest" --rerun-tasks`·8778 격리 기동 → `stop-app.sh` → `-wal` 확인·`git status --porcelain`)
+- 결과: check-ignore 4·ls-files 0·`log.debug '기록 실패'` 0, mybatis/postgresql/zonky 0, ibatis/EmbeddedDb/ensureTable 0, SQL now() 0, `DDL-SAME`. 시험 481개 실패 0, `forgestead.jar` 생성, TC-042 Windows 재실행 rc 0. 8778 status 200·3.0.0-alpha.1·`forgestead.db` 1·doctor `sqlite 3.54.1`, `stop=0`·`WAL-GONE-OR-EMPTY`. Linux podman 은 재실행하지 않음(1차 결과 유지). 8777 무접촉.
+- 변경 설명서: [results/T-049-db-계층-교체-sqlite.md](./results/T-049-db-계층-교체-sqlite.md) (`## 재작업`)
 
 ## 이력
 | 일자 | 상태 | 내용 |
 |---|---|---|
 | 2026-12-07 | 대기 | PM 작성(T-044 검수 뒤, 03 §4.2·§7 기준). ②-a. OI-73 NORMAL, OI-67 단일 writer + 읽기 전용 풀, BUSY 재시도 없음, 완료 조건에 Windows 행 손실 0(TC-042 NORMAL·FULL × 3회)과 Linux. OI-74 묶음 키는 T-048(2.7.6)이 먼저 넣고 여기서는 SQLite 위 왕복만. DB 파일 위치 가정 OI-75, `deploy/` 제외 OI-76. e2e 시드 전환은 T-050(qa). 3.0.0-alpha.1. QA 확인: 예(T-050 뒤). **리뷰: java-reviewer 1회**(쓰기 방향 분류·종료 순서·예외 삼킴) |
 | 2026-12-07 | 반려 | 1차 검수(PM). PM 재실행: build.gradle 의존성·version 3.0.0-alpha.1 확인, ibatis/EmbeddedDb/ensureTable 0, `db/schema.sql`(resources) 없음, `DDL-SAME`, 인덱스 4개, `.gitignore`에 DB 파일 없음 확인(H-1 재현), `UsageService.record` debug 삼킴 확인(M-1 재현). 빌드·TC-042·8778 기동은 재작업 뒤 재실행. **반려 사유**: java-reviewer Block — H-1(DB 파일이 공개 원격에 커밋될 수 있음), M-1(03 §7.5 규칙 6 위반), M-2(옛 jar 롤백 시 기록 유실), M-3(종료 때 워커 대기 없음·체크포인트 120 s 대기). **재작업**: 위 `## 재작업` R1~R6. PM 정정(개발 에이전트 잘못 아님): 인덱스 3 → 4(03 §4.2 DDL 기준, 07 TC-043 ①·범위 3·8), `now()` 검증 정규식에서 AlertService Java 메서드 제외. 03 0.6(§7.3 BINARY 정렬, §7.6 `user_version` 초과 중지·줄 끝 주석 금지). CLAUDE.md 갱신은 설명서 「CLAUDE.md 에서 바꿀 줄」 목록대로 메인 세션 |
+| 2026-12-07 | 보류 | 2차 검수(PM). 변조 없음(HEAD 대비 상태·검증 증거만 바뀜). PM 재실행 통과: check-ignore 4·ls-files `*.db` 0·UsageService debug '기록 실패' 0, mybatis/postgresql/zonky 0, `sqlite-jdbc:3.54.1.0`·`spring-boot-starter-jdbc`·`3.0.0-alpha.1`, ibatis/EmbeddedDb/ensureTable/ensureColumns 0, SQL `now()` 0, `db/schema.sql` 0, `DDL-SAME`. 코드 확인: R2 남은 `ignore`·debug catch는 날짜 파싱·GitHub·git 호출로 저장소 호출 아님(표 밖 `NotificationService.add` → error 수용), R3 `Schema.apply`가 단계 적용 전 초과 검사, R4 `WorkerShutdown`(8 s)·세 서비스 `@PreDestroy`·체크포인트 데몬 스레드 + 8 s 상한(판단 수용 — 단 세 서비스가 차례로 기다리면 최악 약 24 s + 8 s). **보류 사유(환경)**: `./gradlew.bat clean test bootJar` 재실행이 `:test` 도중 시스템 메모리 부족으로 강제 중단(compileJava·bootJar·compileTestJava는 성공). 시험 481개·TC-042 rerun·8778 기동/정지·WAL 확인은 PM이 아직 재실행하지 못함 — 메모리 여유가 있을 때 PM 재검수(같은 명령)로 판정. 코드 재작업은 요구하지 않는다 |
+| 2026-12-07 | 검수 요청 | 3차 검수(PM, 보류 해제). PM 재실행(하나씩 포그라운드): `./gradlew.bat clean test bootJar` BUILD SUCCESSFUL(3m 58s) — 시험 481개 실패 0·오류 0, `build/libs/forgestead.jar`. `--tests "*SqliteWriteSerializationTest" --rerun-tasks` rc 0(19개 실패 0). 8778 격리 기동 status 200·`"version":"3.0.0-alpha.1"`·`forgestead.db` 1, `stop=0`, `WAL-GONE-OR-EMPTY`. 8777 무접촉. 코드 검수 통과 — QA 확인: 예이므로 판정 보류, **T-050(qa 유지) 완료 뒤 qa T-049 확인**을 거쳐 PM 판정 |

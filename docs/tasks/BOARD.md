@@ -1,6 +1,6 @@
 # 진행 보드
 
-> Dev Agent (2.0 전환 끝, 현재 2.7.5 — 3.0.0 공개 배포 Phase 6, P-001) · 최종 갱신 2026-12-07 (T-001~T-013·T-015~T-048 완료, T-014 폐기, T-049 반려, T-050 대기) · 상태는 PM만 바꾼다
+> Dev Agent (2.0 전환 끝, 현재 2.7.5 — 3.0.0 공개 배포 Phase 6, P-001) · 최종 갱신 2026-12-07 (T-001~T-013·T-015~T-048 완료, T-014 폐기, T-049 검수 요청(QA 대기), T-050 대기) · 상태는 PM만 바꾼다
 
 상태값: **대기** (착수 전) · **진행** (담당 에이전트 작업 중) · **검수** (검수 요청됨, PM 확인 대기) · **반려** (재작업 필요) · **완료** · **보류** (외부 결정·환경 문제로 멈춤 — 사유 필수) · **폐기** (결정으로 하지 않음 — ID·지시서는 이력으로 남김)
 
@@ -56,7 +56,7 @@
 | [T-046](./T-046-시험-앱-boot42-재시험.md) | 시험 앱 Spring Boot 4.2.x 재시험 | backend-dev (backend-dev) | 완료 | - | 2026-12-07 | **PM 검수 완료**(재실행 — Boot 4.2.0, Linux native CHECK 11 PASS·Linux jlink PASS·Windows jlink PASS·Windows native SKIP, 메인 앱 diff 없음). D-10 **4.2.x 확정**(P-001 §3.7, OI-70). ②-0은 순서 변경(②-a DB 교체 → ②-b Boot 올림, OI-72)으로 내지 않음. 이전 — OI-70 사용자 결정(4.2.x 조건부 — P-001 §3.7 D-10 변경). `spike/native/`만 4.2.x(4.2.1 이상이면 그것)로 올려 `linux-native.sh`·`jlink.sh linux` PASS가 조건(Windows jlink·native는 참고 기록). 4.2의 JDK·GraalVM·Gradle 요구 사양·지원 기간 출처 확인, springboot4-dotenv·sqlite-jdbc·Jackson 3 호환, T-045(4.1.3)와 수치 나란히 비교·NFR-101~103 대비. 필수 실행이 FAIL이면 4.1.3으로 되돌리고 원인 기록 → PM이 4.1.x 복귀. ②-0(메인 앱 Boot 올림) 지시서는 이 검수 뒤. QA 확인: 아니오. 메인 앱 변경 없음 |
 | [T-047](./T-047-sqlite-설계안.md) | SQLite 설계안(②-a 착수 전) | backend-dev (backend-dev) | 완료 | - | 2026-12-07 | **PM 검수 완료**(재실행 — 단위 시험 22개 통과, Windows NORMAL 측정 12줄 재현·직렬화 3방식 busy 0, §4 DDL = `001_init.sql`). 03 0.4 §4.2·§7 반영, 02 D-14 요약. 결정 필요 OI-73(`synchronous=NORMAL`)·OI-74(`messenger_notify_off` 묶음). 커밋 대상: `spike/sqlite/`(build·.gradle 제외 — `.gitignore`), 설명서, docs. 이전 — OI-72 사용자 결정 (a). 유형: 설계, QA 확인: 아니오. `spike/sqlite/`(sqlite-jdbc 단위 시험·실측) + 설계 보고서만 — 메인 앱(`src/`·`db/`·루트 빌드) 변경 없음, 보고서는 패키지 이름 무관. 범위: 타입 대응·DDL 10개 테이블·날짜 형식·`ON CONFLICT`/`now()`/`bigserial` 대응·WAL/`busy_timeout`/`synchronous`·쓰기 직렬화 3방식 비교(OI-67)·Windows/Linux 실측·이관 테이블 구분(FR-707). 결과는 PM이 03에 반영 → ②-a 이관 지시서(T-044 완료 뒤) |
 | [T-048](./T-048-구성-묶음-알림-끄기-목록.md) | 구성 묶음에 메신저 알림 끄기 목록 추가(2.x) | backend-dev (backend-dev) | 완료 | T-044 | 2026-12-07 | **PM 판정 완료**: TC-041 ⑦ qa 통과, `@core` 13/14 — TC-024 390px 홈 404px는 기존 결함 OI-58(qa의 「회귀」 분류를 바로잡음, 지시서 이력). qa가 T-033·T-034 e2e 정리(규칙상 정상). 이전 — PM 검수 1차 통과(449 실패 0, 8778 export `messengerNotifyOff` 확인). OI-74(별도 지시서로 변경 — 2.x 서버가 먼저 내보내야 함). FR-707·TC-041. 2.7.6. QA 확인: 예(TC-041 ⑦ + `@core`). 리뷰 없음(PM 검수) |
-| [T-049](./T-049-db-계층-교체-sqlite.md) | DB 계층 교체 — `JdbcClient` + SQLite(②-a, Boot 3.3.5) | backend-dev (backend-dev) | 반려 | T-048 | 2026-12-07 | **1차 반려(java-reviewer Block)**: 재작업 R1 `.gitignore` DB 파일·R2 저장 실패 삼킴 → ERROR·R3 `user_version` 초과 기동 중지·R4 종료 순서(워커 대기·체크포인트 짧은 상한)·R5 빠진 시험·R6 설명서. PM 정정: 인덱스 4개, `now()` 정규식. 03 §4.2·§7. MyBatis·PostgreSQL·zonky 제거, writer 1 + 읽기 전용 풀 4, `synchronous=NORMAL`(OI-73), BUSY 재시도 없음, `user_version` 단계 파일. 완료 조건: TC-042 **Windows 행 손실 0**(NORMAL·FULL × 3회)·Linux(podman), TC-043, 재기동 데이터 유지, 묶음 왕복. DB 파일 `DB_PATH` 가정(OI-75), `deploy/` 제외(OI-76). 3.0.0-alpha.1. QA 확인: 예(T-050 뒤). java-reviewer 1회 |
+| [T-049](./T-049-db-계층-교체-sqlite.md) | DB 계층 교체 — `JdbcClient` + SQLite(②-a, Boot 3.3.5) | backend-dev (backend-dev) | 검수 요청 | T-048 | 2026-12-07 | **3차 검수 코드 통과(QA 대기, T-050 뒤)**: PM 재실행 시험 481개 실패 0·TC-042 rerun rc 0·8778 status 200·3.0.0-alpha.1·`forgestead.db` 1·stop 0·WAL 정리. **2차 검수 보류(환경)**: 재작업 R1~R6 grep·코드 확인 통과, PM 빌드 재실행이 `:test` 도중 메모리 부족으로 중단 — 시험·TC-042·8778 재실행 후 판정(코드 재작업 없음). **1차 반려(java-reviewer Block)**: 재작업 R1 `.gitignore` DB 파일·R2 저장 실패 삼킴 → ERROR·R3 `user_version` 초과 기동 중지·R4 종료 순서(워커 대기·체크포인트 짧은 상한)·R5 빠진 시험·R6 설명서. PM 정정: 인덱스 4개, `now()` 정규식. 03 §4.2·§7. MyBatis·PostgreSQL·zonky 제거, writer 1 + 읽기 전용 풀 4, `synchronous=NORMAL`(OI-73), BUSY 재시도 없음, `user_version` 단계 파일. 완료 조건: TC-042 **Windows 행 손실 0**(NORMAL·FULL × 3회)·Linux(podman), TC-043, 재기동 데이터 유지, 묶음 왕복. DB 파일 `DB_PATH` 가정(OI-75), `deploy/` 제외(OI-76). 3.0.0-alpha.1. QA 확인: 예(T-050 뒤). java-reviewer 1회 |
 | [T-050](./T-050-e2e-sqlite-전환.md) | e2e 시드·격리 기동을 SQLite로 | qa (qa) | 대기 | T-049 | 2026-12-07 | 유형: 유지. `IssueSessions.java` → sqlite-jdbc, e2e의 54329·pgdata 정리, `@core` 1회. T-049 코드 검수 통과 뒤, T-049 qa 확인 전 |
 
 ## 서버 반영 단계 (지시서 없음 — 메인 세션이 단계별 승인으로)
@@ -66,8 +66,11 @@
 | 3.0.0-alpha 반영 | 하지 않는다 — 서버는 3.0.0까지 2.7.x(OI-76) | ④ 패키징 뒤 | — |
 
 ## 다음에 착수 가능한 작업
-검수 요청: 없음. 보류: 없음. 진행 중: 없음. 반려(재작업): **T-049**(R1~R6 — 착수 전 메인 세션이 PM 문서 변경(지시서 재작업 절·03·07·BOARD·INDEX)만 커밋해 HEAD에 PM 작성본을 둔다. 코드 작업 트리는 커밋하지 않고 그대로 이어서). depends가 모두 완료된 `대기` 작업: 없음(T-050은 T-049 코드 검수 통과 뒤).
+검수 요청: **T-049**(코드 검수 통과, qa 확인 대기 — T-050 뒤). 보류: 없음. 진행 중: 없음. 반려: 없음. 착수 가능한 `대기` 작업: **T-050**(T-049 코드 검수 통과로 착수 조건 충족).
 
+순서(2026-12-07 20차 갱신 — T-049 3차 검수 코드 통과): **T-050(qa 유지) → qa(T-049 확인) → PM 판정** → ②-b(Boot 4.2.x).
+
+순서(2026-12-07 19차 갱신 — T-049 2차 검수 보류): **메모리 확보 → PM 재검수(T-049, 빌드·TC-042·8778만 재실행) → 통과 시 T-050(qa) → qa(T-049 확인) → PM 판정** → ②-b(Boot 4.2.x).
 순서(2026-12-07 18차 갱신 — T-049 1차 반려): **메인 세션 docs 커밋(PM 문서만) → T-049 재작업(backend-dev) → PM 재검수(빌드·TC-042·8778 재실행, 검토 에이전트 재호출 없음) → T-050(qa) → qa(T-049 확인) → PM 판정** → ②-b(Boot 4.2.x).
 순서(2026-12-07 16차 갱신 — T-043 완료, OI-73·OI-74 결정): **메인 세션 docs 커밋(트리를 깨끗하게) → T-044(backend-dev, 단독) → PM 검수 → 커밋 3개(스크립트 → 결과 → 2.7.5) → PM이 ②-a 이관 지시서 발행**(03 §4.2·§7 기준 — `synchronous=NORMAL` 확정, 구성 묶음에 `messenger_notify_off` 추가(FR-707, 2.x 묶음 export/import 포함), 완료 조건에 03 §7.8 Windows·Linux 동시 쓰기 시험) → … → ②-b(Boot 4.2.x).
 
