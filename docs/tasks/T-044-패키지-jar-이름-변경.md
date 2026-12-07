@@ -3,7 +3,7 @@
 ```
 id: T-044
 담당: backend-dev (backend-dev)
-상태: 대기
+상태: 검수 요청
 depends: [T-043]
 병렬: 불가            # 저장소 전체를 치환한다. T-043 완료 뒤, 다른 진행 작업이 없을 때 단독으로(T-045가 진행 중이면 끝나거나 보류된 뒤)
 충돌: [T-043]         # build.gradle·README.md·CLAUDE.md
@@ -87,6 +87,11 @@ git status --porcelain | grep -v '^R ' | head -20
 
 ## 검증 증거
 개발 에이전트가 작성: 실행한 명령, 결과 요약(통과/실패 수), 일시. 옛 이름 값은 적지 않는다(개수·위치만).
+
+- 일시: 2026-12-07 14:25
+- 명령: 지시서 검증 명령 전체(rename-package.sh 2회, 옛 이름 grep, 보존 이름 개수 비교, gradlew.bat clean test bootJar, start-app.sh 기동 후 status 확인)
+- 결과: RENAME OK·IDEMPOTENT, OLD-NAME-LINES=0, 보존 이름 4종 HEAD=NOW(29/11/7/32), 테스트 441개 실패 0, forgestead.jar 생성, 8778 /api/system/status 200 version 2.7.4
+- 변경 설명서: [results/T-044-패키지-jar-이름-변경.md](./results/T-044-패키지-jar-이름-변경.md)
 
 ## 이력
 | 일자 | 상태 | 내용 |
