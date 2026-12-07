@@ -1,6 +1,6 @@
 # 진행 보드
 
-> Dev Agent (2.0 전환 끝, 서버 2.7.x · 작업 트리 3.0.0-alpha.1 — 3.0.0 공개 배포 Phase 6, P-001) · 최종 갱신 2026-12-07 (T-001~T-013·T-015~T-050 완료, T-014 폐기, T-051 대기) · 상태는 PM만 바꾼다
+> Dev Agent (2.0 전환 끝, 서버 2.7.x · 작업 트리 3.0.0-alpha.1 — 3.0.0 공개 배포 Phase 6, P-001) · 최종 갱신 2026-12-07 (T-001~T-013·T-015~T-050 완료, T-014 폐기, T-051~T-053 대기) · 상태는 PM만 바꾼다
 
 상태값: **대기** (착수 전) · **진행** (담당 에이전트 작업 중) · **검수** (검수 요청됨, PM 확인 대기) · **반려** (재작업 필요) · **완료** · **보류** (외부 결정·환경 문제로 멈춤 — 사유 필수) · **폐기** (결정으로 하지 않음 — ID·지시서는 이력으로 남김)
 
@@ -58,16 +58,20 @@
 | [T-048](./T-048-구성-묶음-알림-끄기-목록.md) | 구성 묶음에 메신저 알림 끄기 목록 추가(2.x) | backend-dev (backend-dev) | 완료 | T-044 | 2026-12-07 | **PM 판정 완료**: TC-041 ⑦ qa 통과, `@core` 13/14 — TC-024 390px 홈 404px는 기존 결함 OI-58(qa의 「회귀」 분류를 바로잡음, 지시서 이력). qa가 T-033·T-034 e2e 정리(규칙상 정상). 이전 — PM 검수 1차 통과(449 실패 0, 8778 export `messengerNotifyOff` 확인). OI-74(별도 지시서로 변경 — 2.x 서버가 먼저 내보내야 함). FR-707·TC-041. 2.7.6. QA 확인: 예(TC-041 ⑦ + `@core`). 리뷰 없음(PM 검수) |
 | [T-049](./T-049-db-계층-교체-sqlite.md) | DB 계층 교체 — `JdbcClient` + SQLite(②-a, Boot 3.3.5) | backend-dev (backend-dev) | 완료 | T-048 | 2026-12-07 | **PM 판정 완료**: qa QA PASS(SQLite 위 TC-041 ⑦ 왕복, DB 유지 재기동 — 데이터 유지·`-wal` 0). `@core`는 T-050 qa 인용(TC-024 390px = OI-58). 3.0.0-alpha.1. CLAUDE.md 줄 목록은 설명서 + 지시서 이력 2026-12-07 완료 행(보완 ①~⑤) — 메인 세션. 이전 — **3차 검수 코드 통과(QA 대기, T-050 뒤)**: PM 재실행 시험 481개 실패 0·TC-042 rerun rc 0·8778 status 200·3.0.0-alpha.1·`forgestead.db` 1·stop 0·WAL 정리. **2차 검수 보류(환경)**: 재작업 R1~R6 grep·코드 확인 통과, PM 빌드 재실행이 `:test` 도중 메모리 부족으로 중단 — 시험·TC-042·8778 재실행 후 판정(코드 재작업 없음). **1차 반려(java-reviewer Block)**: 재작업 R1 `.gitignore` DB 파일·R2 저장 실패 삼킴 → ERROR·R3 `user_version` 초과 기동 중지·R4 종료 순서(워커 대기·체크포인트 짧은 상한)·R5 빠진 시험·R6 설명서. PM 정정: 인덱스 4개, `now()` 정규식. 03 §4.2·§7. MyBatis·PostgreSQL·zonky 제거, writer 1 + 읽기 전용 풀 4, `synchronous=NORMAL`(OI-73), BUSY 재시도 없음, `user_version` 단계 파일. 완료 조건: TC-042 **Windows 행 손실 0**(NORMAL·FULL × 3회)·Linux(podman), TC-043, 재기동 데이터 유지, 묶음 왕복. DB 파일 `DB_PATH` 가정(OI-75), `deploy/` 제외(OI-76). 3.0.0-alpha.1. QA 확인: 예(T-050 뒤). java-reviewer 1회 |
 | [T-050](./T-050-e2e-sqlite-전환.md) | e2e 시드·격리 기동을 SQLite로 | qa (qa) | 완료 | T-049 | 2026-12-07 | **PM 검수 완료**(재실행 — e2e 54329·pgdata·postgresql 0줄, `report.json` core 12/1·seed 7/2가 보고서와 같음). 시드 2613행·`/api/issues`에 보임. 실패 3건 모두 기존 결함(TC-024 390px → OI-58, TC-039 ⑨ 1440 1492px → OI-56). 04 §8 SQLite 기준 갱신(04 0.27). 유형: 유지 |
-| [T-051](./T-051-boot42-올림.md) | 메인 앱 Spring Boot 4.2.x 올림(②-b) | backend-dev (backend-dev) | 대기 | T-049, T-050 | 2026-12-07 | P-001 §3.7. 착수: T-049·T-050·docs **커밋 뒤**(DB 교체와 diff 분리), JDK 기준 OI-77(결정 없으면 17 유지). Jackson 2→3, `starter-webmvc`, `springboot4-dotenv`, Gradle 9.x, 4.2.1 이상이면 그것. 3.0.0-alpha.2. QA 확인: 예(TC-044 + `@core` + TC-041 ⑦ + 세션 시드). **리뷰: java-reviewer 1회** |
+| [T-051](./T-051-boot42-올림.md) | 메인 앱 Spring Boot 4.2.x 올림(②-b) | backend-dev (backend-dev) | 대기 | T-049, T-050, T-053 | 2026-12-07 | P-001 §3.7. 착수: T-052·T-053 완료·**커밋 뒤**(화면 수정과 diff 분리), JDK 17 유지(OI-77 결정). Jackson 2→3, `starter-webmvc`, `springboot4-dotenv`, Gradle 9.x, 4.2.1 이상이면 그것. **3.0.0-alpha.3**. QA 확인: 예(TC-044 + `@core` + TC-041 ⑦ + 세션 시드). **리뷰: java-reviewer 1회** |
+| [T-052](./T-052-tc039-1440-기록만.md) | TC-039 ⑨ 1440px 페이지 폭을 「기록만」으로(시험 코드를 07에 맞춤) | qa (qa) | 대기 | - | 2026-12-07 | OI-56 결정 ⓐ. 유형: 유지. `e2e/tasks/T-041.spec.ts`만. 세션 시드 `@task:T-041` 1회. QA 확인: 아니오. 리뷰 없음 |
+| [T-053](./T-053-홈-알림-줄바꿈-상단바-폭.md) | 홈 알림 줄 줄바꿈(390px) + 1440px 상단바 폭 보정 | frontend-dev (frontend-dev) | 대기 | T-052 | 2026-12-07 | OI-58 ①·OI-56 ⓑ. CSS만(`ui.css`), 폰트 vendoring·768(OI-40) 범위 밖. **3.0.0-alpha.2**. QA 확인: 예(`@core` TC-024 + `@task:T-041` TC-039 ⑨ 1440 기록값). 리뷰 없음 |
 
 ## 서버 반영 단계 (지시서 없음 — 메인 세션이 단계별 승인으로)
 | 단계 | 내용 | 조건 | 상태 |
 |---|---|---|---|
-| 2.7.6 반영 | `forgestead.jar`(2.7.6 — T-044 이름 변경 + T-048)를 `<설치 경로>`에 올리고, unit(`dev-agent.service`, 이름 그대로)의 `ExecStart` jar 경로를 `forgestead.jar`로 고친 뒤 `daemon-reload`·재시작(이슈 세션이 대기 상태일 때만). 확인 뒤 옛 jar·보관본 정리. 절차는 [T-044 설명서 「서버 반영 때 할 일」](./results/T-044-패키지-jar-이름-변경.md). 반영 뒤 서버에서 구성 묶음 내보내기(3.0.0 이관 대비, `messengerNotifyOff` 포함 확인) | T-048 완료·커밋 뒤. unit 파일을 바꾸므로 07 §3 「멈춘 상태에서 `systemctl start` 한 번」 확인 | 대기 — 지금 하지 않는다 |
+| 2.7.6 반영 | `forgestead.jar`(2.7.6 — T-044 이름 변경 + T-048)를 `<설치 경로>`에 올리고, unit(`dev-agent.service`, 이름 그대로)의 `ExecStart` jar 경로를 `forgestead.jar`로 고친 뒤 `daemon-reload`·재시작(이슈 세션이 대기 상태일 때만). 확인 뒤 옛 jar·보관본 정리. 절차는 [T-044 설명서 「서버 반영 때 할 일」](./results/T-044-패키지-jar-이름-변경.md). 반영 뒤 서버에서 구성 묶음 내보내기(3.0.0 이관 대비, `messengerNotifyOff` 포함 확인) | T-048 완료·커밋 뒤. unit 파일을 바꾸므로 07 §3 「멈춘 상태에서 `systemctl start` 한 번」 확인 | **진행 중**(2026-12-07 사용자 결정 — 메인 세션이 0466046 기준 jar로 직접, unit `ExecStart`를 `forgestead.jar`로. 결과는 메인 세션이 알려 준다) |
 | 3.0.0-alpha 반영 | 하지 않는다 — 서버는 3.0.0까지 2.7.x(OI-76) | ④ 패키징 뒤 | — |
 
 ## 다음에 착수 가능한 작업
-검수 요청: 없음. 보류: 없음. 진행 중: 없음. 반려: 없음. `대기`: **T-051**(커밋 뒤 착수 — 지금 호출하지 않는다).
+검수 요청: 없음. 보류: 없음. 진행 중: 없음(서버 2.7.6 반영은 메인 세션). 반려: 없음. `대기`: **T-052**(지금 착수 가능) → T-053 → T-051(커밋 뒤).
+
+순서(2026-12-07 22차 갱신 — 사용자 결정 OI-77·OI-58·OI-56): **T-052(qa 유지) → PM 검수 → T-053(frontend-dev) → PM 검수 → qa(T-053 확인: `@core` + 세션 시드 `@task:T-041`) → PM 판정 → 커밋(3.0.0-alpha.2, 메인 세션) → T-051(backend-dev, JDK 17, 3.0.0-alpha.3) → java-reviewer 1회 → PM 검수 → qa(T-051 확인) → PM 판정** → ③ native. 별도 줄: 서버 2.7.6 반영(메인 세션 진행 중 — 결과를 PM에 알려 BOARD 반영). 앱 기동은 8778에서 한 번에 하나(메모리 빠듯).
 
 순서(2026-12-07 21차 갱신 — T-049·T-050 완료): **메인 세션 커밋(T-049 코드 + T-050 e2e + qa 산출물 + docs, CLAUDE.md 줄 반영) → (선택) 사용자 OI-77 결정 → T-051(backend-dev) → java-reviewer 1회 → PM 검수 → qa(T-051 확인) → PM 판정** → ③ native. 사용자 확인 대기 결함 OI-58·OI-56은 결정이 있을 때만 지시서(②-b qa에서도 같은 실패가 예상됨).
 
