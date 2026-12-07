@@ -1,7 +1,7 @@
 # 02. 아키텍처 설계서
 
 > Dev Agent — 개인 개발 서버용 에이전트 운용 플랫폼으로의 전환(2.0)
-> 버전 0.20 · 2026-12-07 · 상태: Draft
+> 버전 0.21 · 2026-12-07 · 상태: Draft
 > 선행 문서: [01. 요구사항 정의서](./01-requirements.md)
 
 현재 구조의 상세는 `CLAUDE.md`·`README.md`가 기준이다. 이 문서는 **목표 구조와 바뀌는 부분의 결정**만 적는다.
@@ -339,6 +339,7 @@ sequenceDiagram
 #### D-14. (3.0.0) DB: SQLite + `JdbcClient` (D-3 대체)
 - 결정(2026-12-04, 사용자 — P-001 D-4): PostgreSQL·내장 PostgreSQL(zonky)·MyBatis를 빼고 SQLite 파일 하나(sqlite-jdbc)와 Spring `JdbcClient` 저장소로 옮긴다. 비교와 근거는 [P-001 §1.3](./proposals/P-001-linux-오픈소스-배포.md). 3.0.0 전(2.7.x)에는 D-3이 그대로 유효하다.
 - 넘겨받을 설계(②-a — 2026-12-07 OI-72 결정으로 dba 대신 **backend-dev 설계안 T-047**, PM이 03에 반영 뒤 이관 지시서): 타입 대응(`timestamptz`·`bigserial`·`now()`·`ON CONFLICT`), 날짜 저장 형식, 동시 쓰기(이슈 워커·리서치 워커·스케줄러) — WAL·`busy_timeout`·쓰기 직렬화. 시험 빌드(T-045)가 sqlite-jdbc의 native 동작과 여러 스레드 동시 쓰기를 먼저 본다.
+- 설계 결정(2026-12-07, T-047 검수 — 상세 [03 §4.2·§7](./03-data-model.md)): STRICT 테이블, 날짜는 ISO-8601 UTC 문자열(소수 3자리), 생성 키는 `INSERT … RETURNING id`, WAL + `busy_timeout=5000` + `synchronous=NORMAL`(가정, OI-73), **쓰기 직렬화는 단일 writer 커넥션(Hikari 풀 1, `BEGIN IMMEDIATE`) + 읽기 전용 풀 4**, `SQLITE_BUSY`는 재시도 없이 예외로, 스키마는 `PRAGMA user_version` 순차 단계 파일(`ensureTable()`·`db/schema.sql`·`EmbeddedDb` 제거).
 - 데이터 이관: 구성만(구성 묶음 — FR-707). 이력은 옮기지 않고 2.x의 PostgreSQL을 보관한다(되돌리기용).
 
 #### D-15. (3.0.0) 연동 자격증명: 연동 설정 파일 + 연동 설정 화면
@@ -421,4 +422,5 @@ flowchart TB
 | 2026-12-04 | 0.18 | P-001 사용자 결정 반영: §1 루프백 원칙에 3.0.0 원격 접속(D-12), §4.1 3.0.0 행(Spring Boot 4.1·native·SQLite·연동 설정 파일·바닐라 화면), ~~D-9~~·~~D-12~~ 폐기, D-13(런타임)·D-14(SQLite·`JdbcClient`)·D-15(연동 자격증명)·D-16(어댑터 실행 때 선택)·D-17(이름·라이선스·저장소) 신규 |
 | 2026-12-07 | 0.19 | T-046 검수: §4.1 (3.0.0) 프레임워크 행을 Spring Boot 4.2.x(확정, P-001 §3.7)로 — 지원 기간·요구 사양 출처, 메인 앱 올림은 DB 계층 교체 뒤 |
 | 2026-12-07 | 0.20 | OI-72 결정: D-14 설계 담당을 dba에서 backend-dev 설계안(T-047)으로 |
+| 2026-12-07 | 0.21 | T-047 검수: D-14에 SQLite 설계 결정 요약(직렬화 방식·날짜 형식·스키마 방식, 상세 03 §7) |
 | 2026-11-30 | 0.17 | OI-50 결정: §2.3 메신저 선택지(버튼) 규약 — 포트 default 메서드 4개·`IncomingMessage.choiceId`·코어 `ChoiceRegistry`(뜻은 코어, 그리기는 어댑터)와 결정 근거, §3.1 버튼 눌림 처리. T-036·T-037 |

@@ -3,7 +3,7 @@
 ```
 id: T-047
 담당: backend-dev (backend-dev)
-상태: 대기
+상태: 완료
 depends: []
 병렬: 가능            # T-044와 파일이 겹치지 않는다(T-044는 docs/·spike/ 제외). 단 T-044는 단독 원칙이라 T-047이 진행 중이면 T-044가 기다린다
 충돌: []
@@ -96,9 +96,13 @@ grep -n 'io\.github\.' docs/tasks/results/T-047-sqlite-설계안.md | head -3
 기대: 시험 통과(`BUILD SUCCESSFUL`), 두 번째 줄 출력 없음, 변경은 `spike/sqlite/`·보고서·이 지시서뿐, Windows `MEASURE` 24, Linux 줄 있음(또는 SKIP), `io.github.` 0줄. 측정 줄은 보고서 `## 8. 실측`에 **실행 출력 원문 그대로** 붙인다(가공·요약 금지 — 해석은 표 아래에 따로).
 
 ## 검증 증거
-개발 에이전트가 작성: 실행한 명령, 결과 요약(통과/실패 수), 일시.
+- 일시: 2026-12-07
+- 명령: `(cd spike/sqlite && ./gradlew.bat test)`, `git diff --stat HEAD -- src db build.gradle settings.gradle gradle spike/native`, `git status --porcelain`, 보고서 grep 3종, Windows `./gradlew.bat -q measure`, Linux podman 컨테이너 측정
+- 결과: 시험 22개 통과(`BUILD SUCCESSFUL`), 메인 앱 diff 없음, 변경은 `spike/sqlite/`·보고서·이 지시서뿐, `MEASURE os=win` 24줄·`os=linux` 24줄(직렬화 3방식 전부 rows 기대=실제·busy=0), `io.github.` 0줄
+- 변경 설명서: [results/T-047-sqlite-설계안.md](./results/T-047-sqlite-설계안.md)
 
 ## 이력
 | 일자 | 상태 | 내용 |
 |---|---|---|
 | 2026-12-07 | 대기 | PM 작성(OI-72 사용자 결정 (a) — backend-dev 설계안 먼저, PM이 03 반영 뒤 ②-a 이관 지시서). 메인 앱 코드 변경 없음, `spike/sqlite/`·보고서만. 측정은 PM 검수에서 `spike/sqlite` 시험을 다시 실행해 확인. 리뷰 에이전트 호출 없음(설계 보고서는 PM 검수) |
+| 2026-12-07 | 완료 | PM 검수. 변조 없음(HEAD b623c07 대비 상태·검증 증거만). 재실행: `gradlew.bat test --rerun-tasks` BUILD SUCCESSFUL(22개), 메인 앱 diff 없음, 변경은 `spike/sqlite/`·설명서·지시서뿐(`build/`·`.gradle/`는 `.gitignore`), 보고서 `MEASURE os=win` 24·`os=linux` 24줄(형식 위반 0, 직렬화 3방식 전부 `rows=4000/4000 busy=0`), Windows `measure sync=NORMAL` 12줄 재실행으로 같은 경향 재현(concurrent 2,911~3,128 유실, 나머지 busy 0), §4 DDL = `001_init.sql`(diff 일치), 계정·경로·메일 없음. 참고: 보고서 `io.github.` grep 1줄은 §검증 문장 안의 검사 문자열 언급이며 패키지 이름 사용이 아님 — 통과로 봄. 03 0.4 §4.2·§7, 02 0.21 D-14 반영. §11 결정: PM — 날짜 형식 확정, 길이 CHECK 없음, BUSY 재시도 없이 예외, 읽기 지연 100 ms는 기록만 / 사용자 — OI-73(`synchronous`), OI-74(묶음). 제안 처리: P-001 `now()` 70 vs 68은 세는 범위 차이로 보고 기록만(제안서 수정 안 함), `research_job` 차이는 03 §4.1 주의로, 02 D-14 보완 채택, 인덱스 추가는 기각(현행 3개 유지 — 필요해지면 별도 제안), 측정 보강은 03 §7.8 |
