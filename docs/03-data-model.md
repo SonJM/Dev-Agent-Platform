@@ -1,7 +1,7 @@
 # 03. 데이터 모델 설계서
 
 > Dev Agent — 개인 개발 서버용 에이전트 운용 플랫폼으로의 전환(2.0)
-> 버전 0.4 · 2026-12-07 · 상태: Draft
+> 버전 0.5 · 2026-12-07 · 상태: Draft
 > 대상: **PostgreSQL 16**(2.x) · **SQLite**(3.0.0, ②-a부터 — §4.2·§7)
 > 선행 문서: [02. 아키텍처 설계서](./02-architecture.md)
 
@@ -390,7 +390,7 @@ CREATE TABLE IF NOT EXISTS notification (
 | 설정 | 값 | 범위 | sqlite-jdbc에서 |
 |---|---|---|---|
 | `journal_mode` | `WAL` | 파일에 한 번(영속) | `SQLiteConfig.setJournalMode(WAL)` |
-| `synchronous` | **`NORMAL`(가정 — OI-73)** | 커넥션마다 | `SQLiteConfig.setSynchronous(NORMAL)` |
+| `synchronous` | **`NORMAL`**(2026-12-07 사용자 결정 — OI-73) | 커넥션마다 | `SQLiteConfig.setSynchronous(NORMAL)` |
 | `busy_timeout` | `5000` ms | 커넥션마다 | `SQLiteConfig.setBusyTimeout(5000)` |
 | `foreign_keys` | `ON` | 커넥션마다 | `SQLiteConfig.enforceForeignKeys(true)` |
 | 트랜잭션 시작 | `BEGIN IMMEDIATE` | writer 커넥션 | `SQLiteConfig.setTransactionMode(IMMEDIATE)` |
@@ -399,7 +399,7 @@ CREATE TABLE IF NOT EXISTS notification (
 
 - 커넥션마다 거는 PRAGMA는 `SQLiteDataSource`에 `SQLiteConfig`를 넣어 매 커넥션에 적용한다(Hikari `connectionInitSql` 불필요).
 - 읽기 전용 커넥션은 WAL 파일이 있어야 열리므로 **writer 풀을 먼저** 연다.
-- `synchronous=NORMAL`은 WAL에서 앱 충돌에는 안전하고, OS 충돌·정전 때 마지막 몇 커밋을 잃을 수 있다(파일은 깨지지 않는다). FULL은 실측에서 Windows 약 2.6배, Linux 컨테이너 약 5~6배 느렸다. 사용자 결정 전까지 가정(OI-73).
+- `synchronous=NORMAL`은 WAL에서 앱 충돌에는 안전하고, OS 충돌·정전 때 마지막 몇 커밋을 잃을 수 있다(파일은 깨지지 않는다). FULL은 실측에서 Windows 약 2.6배, Linux 컨테이너 약 5~6배 느렸다. **NORMAL로 확정**(2026-12-07 사용자 결정, OI-73) — 잃을 수 있는 것은 재입력·재생성 가능한 구성 마지막 변경이나 이력 몇 줄이다.
 
 ### 7.5 쓰기 직렬화 — 단일 writer 커넥션 + 읽기 전용 풀 (OI-67)
 
@@ -428,7 +428,7 @@ OI-67의 「3,998/4,000행 — 2행 유실」: T-045 시험 코드(`Checks.inser
 | `agent_skill`·`mcp_server`(비밀 헤더는 `${ENV}`만 — 현행 검증) | ① 구성 묶음이 옮김(FR-707) |
 | `routine`(설정 컬럼만, `last_run_at`·`last_job_id`·시각 컬럼은 새 DB에서 초기화 — import 시각이 수정 시각이 되어 지난 예약이 바로 돌지 않는다) | ① |
 | `bot_setting.projects`, `agent_design_model`·`agent_design_effort`·`agent_dev_model`·`agent_dev_effort`·`agent_verify_model`·`agent_verify_effort`, `agent_subagents`·`agent_teams` | ① |
-| `bot_setting.messenger_notify_off` | ② 구성이지만 지금 묶음에 없음 — **OI-74** |
+| `bot_setting.messenger_notify_off` | ① — **구성 묶음에 넣는다**(2026-12-07 사용자 결정, OI-74). 지금 2.x 묶음에는 없으므로 export/import 양쪽에 추가(FR-707) |
 | `bot_setting.messenger_cursor.<provider>`·`usage_plan_snapshot`·`usage_window_capacity`·`skills_seeded`·`issue_event_kind_renamed`(폐기)·`gitlab_projects`(옛 키) | ③ 옮기지 않음 |
 | `issue_session`·`issue_event`·`research_job`(첨부 파일 포함)·`maintain_turn`·`claude_usage`·`notification` | ③ 이력 — 옮기지 않음 |
 
@@ -450,3 +450,4 @@ OI-67의 「3,998/4,000행 — 2행 유실」: T-045 시험 코드(`Checks.inser
 | 2026-11-24 | 0.2 | 서버 DB를 공유 PostgreSQL의 전용 DB로 변경(§2), `mcp_server` 유지 명시 |
 | 2026-11-24 | 0.3 | T-006 반영: 수신 커서 키를 구현체별 `messenger_cursor.<provider>`로 정정(§2). 기존 설치의 `issue_session.wait_after_seq` 컬럼은 정의에서만 빠지고 DROP하지 않는다(nullable·미사용, 서버는 Phase 2 종료 때 빈 DB로 다시 시작) |
 | 2026-12-07 | 0.4 | T-047 검수 반영: §4.2 (3.0.0) SQLite DDL 초안(10개 테이블, STRICT), §7 SQLite 설계(타입 대응·날짜 형식 ISO UTC 3자리·문장 대응·동시성 설정·쓰기 직렬화 단일 writer + 읽기 전용 풀·`user_version` 단계 파일·테이블 분류·②-a 측정). `research_job`의 `ensureTable()`/`db/schema.sql` 컬럼 차이 주의(§4.1). `synchronous=NORMAL`은 가정(OI-73), `messenger_notify_off` 묶음 포함은 OI-74 |
+| 2026-12-07 | 0.5 | 사용자 결정 반영: §7.4 `synchronous=NORMAL` 확정(OI-73), §7.7 `bot_setting.messenger_notify_off`를 ① 구성 묶음으로(OI-74, FR-707) |

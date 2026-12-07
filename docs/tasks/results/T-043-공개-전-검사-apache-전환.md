@@ -78,11 +78,12 @@ sequenceDiagram
   - `docs/tasks/T-043-공개-전-검사-apache-전환.md:42` [계정]
   - `[옛 패키지 — T-044] 5줄`
 - `--history`: `HISTORY-CHECK SKIP (gitleaks 없음)` 종료 코드 2. 비밀값 검사는 아직 안 됐다.
+  - **(PM 검수 기록, 2026-12-07)** gitleaks 8.30.1 설치 뒤 메인 세션 실행과 PM 재실행 모두 `HISTORY-CHECK PASS (0건)` 종료 코드 0 — 건별 목록 없음(91개 커밋 검사, 발견 0). 키 교체 대상 없음.
 - 이력 작성자 표기: 전체 89커밋 중 noreply 가 아닌 작성자 메일 16개 커밋, 커미터 메일 13개 커밋(수정 불가).
 - THIRD-PARTY 대조: `dependencies --configuration runtimeClasspath` 의 group 25개를 표 25행과 대조해 누락 0(jackson 3개 group 은 한 행). "(확인 필요)"(POM 에 라이선스 표기 없음): logback, jackson datatype·module, commons-codec, commons-io, commons-compress·lang3, mybatis 3종, slf4j.
 - 테스트: 신규 테스트 없음(스크립트·문서·고지). 커버리지 변화 없음.
 - security-scan: 변경 범위에서 하드코딩 비밀값·인젝션 패턴 0건. 스크립트는 값 출력을 하지 않는다.
 
 ## 사용자가 할 일
-- 이력 검사(`--history`)를 아직 못 했다. gitleaks 를 저장소 밖(사용자 홈의 도구 폴더)에 설치한 뒤 `bash tools/public-check.sh --history` 를 실행해 결과를 확인한다. 비밀값이 나오면 키 교체 대상은 그 출력의 규칙 이름·위치이고, 이력 재작성 여부는 사용자가 판단한다.
+- 이력 검사(`--history`)를 아직 못 했다. gitleaks 를 저장소 밖(사용자 홈의 도구 폴더)에 설치한 뒤 `bash tools/public-check.sh --history` 를 실행해 결과를 확인한다. 비밀값이 나오면 키 교체 대상은 그 출력의 규칙 이름·위치이고, 이력 재작성 여부는 사용자가 판단한다. → **(2026-12-07 처리됨)** PASS(0건), 할 일 없음.
 - 이력 작성자 표기(16개 커밋)는 그대로 공개된다. 허용 여부 판단.
