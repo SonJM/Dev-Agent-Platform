@@ -4,7 +4,7 @@ plugins {
     id 'java'
 }
 
-group = 'io.github.lib0823'
+group = 'io.github.forgestead'
 version = '2.7.4'
 
 java {
@@ -41,7 +41,7 @@ dependencies {
 }
 
 tasks.named('bootJar') {
-    archiveFileName = 'dev-agent.jar'
+    archiveFileName = 'forgestead.jar'
     // 법적 고지(NFR-602): 배포 jar 의 META-INF/ 에 넣는다
     from(rootProject.files('LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md')) {
         into 'META-INF'

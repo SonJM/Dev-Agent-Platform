@@ -1,6 +1,6 @@
 # Dev Agent — Claude 작업 가이드
 
-**Dev Agent** 는 로컬에서 도는 에이전트 운용 플랫폼이다: GitHub 이슈 수정 에이전트 + 메신저 봇(선택, `MessengerPort` 어댑터) + 질의·루틴을 한 Spring Boot 앱에 담았다. 제품 이름은 Dev Agent 하나만 쓴다(패키지 `io.github.lib0823.devagent`, jar 이름 `dev-agent`).
+**Dev Agent** 는 로컬에서 도는 에이전트 운용 플랫폼이다: GitHub 이슈 수정 에이전트 + 메신저 봇(선택, `MessengerPort` 어댑터) + 질의·루틴을 한 Spring Boot 앱에 담았다. 제품 이름은 Dev Agent 하나만 쓴다(패키지 `io.github.forgestead`, jar 이름 `forgestead`).
 이 문서는 이 저장소에서 작업하는 Claude(및 사람)가 먼저 알아야 할 것만 적는다. 상세는 `README.md`.
 
 ## 한눈에
@@ -22,7 +22,7 @@ LLM 호출은 전부 **Claude Code CLI(headless)** 다. 코딩은 저장소 work
 
 ## 실행 · 빌드 · 배포 (소스 실행)
 
-- 빌드: JDK 17 로 `.\gradlew.bat test bootJar`. 산출물 `build/libs/dev-agent.jar`. 실행 방식은 둘뿐이다 — 서버는 systemd unit(`deploy/README.md`), 개발 PC 는 `java -jar build/libs/dev-agent.jar`(감시자 없음, 화면의 「재시작」은 거부됨). 새 빌드는 재시작해야 반영된다.
+- 빌드: JDK 17 로 `.\gradlew.bat test bootJar`. 산출물 `build/libs/forgestead.jar`. 실행 방식은 둘뿐이다 — 서버는 systemd unit(`deploy/README.md`), 개발 PC 는 `java -jar build/libs/forgestead.jar`(감시자 없음, 화면의 「재시작」은 거부됨). 새 빌드는 재시작해야 반영된다.
 - **재시작은 이슈 세션이 대기 상태(DESIGN_WAIT/REVIEW_WAIT)일 때만.** 작업 중(ANALYZING/FIXING/VERIFYING/PUSHING) 재시작하면 그 세션은 FAILED 처리된다. 확인: `GET http://localhost:8777/api/issues`.
 - 화면(**Dev Agent**): `http://localhost:8777/` → 홈 `/home.html`(Alt+1, 전체 현황) · 에이전트 `/agent.html`(Alt+2) · 질의 `/research.html`(Alt+3, 탭 이름 「리서치」) · 메신저 `/messenger.html`(Alt+4, 알림 유형 켜기/끄기) · 플랫폼 `/platform.html`(Alt+5, 연동·에이전트 설정·스킬·MCP·RAG). 예전 `/index.html`·`/admin.html` 은 메신저로 리다이렉트(`admin/WebConfig`). 홈·메신저·플랫폼은 `static/admin.js`·`admin.css` 를 함께 쓰고 각 HTML 이 필요한 `load*()` 만 부른다 — **admin.js 최상위에서 요소에 이벤트를 걸 때는 `on(id, ev, fn)`**(요소가 없는 화면에서 예외가 나면 그 화면 전체가 멈춘다). 전부 localhost 전용.
 - 설정은 `application.yml`(기본값) + `.env`(비밀값, git 제외). 예시는 `.env.example`. **토큰/비밀번호는 절대 커밋하지 않는다.**
@@ -50,7 +50,7 @@ LLM 호출은 전부 **Claude Code CLI(headless)** 다. 코딩은 저장소 work
 ## 플랫폼 관리 (11-23, 1.8.0)
 
 - 목적: 플랫폼 자체를 고치려고 터미널에서 Claude Code 를 켜는 일을 화면 안으로. `MaintainService` 가 **이 소스 저장소를 cwd 로** `CodingAgent.run(…, Stage.FIX, Overrides(source="maintain"))` 을 돌린다(그래서 이 CLAUDE.md 가 그 세션에도 읽힌다). worktree 없음 → 한 번에 한 요청(`submit` 이 진행 중이면 거부), 대화(`maintain_turn.thread_id`)마다 세션 하나를 `--resume`. 이벤트는 `IssueEventBus` 공유(세션 id = `EVENT_BASE(20억)` + 차례 id).
-- **세션은 push·재시작을 하지 않는다.** 세션은 봇의 자식 프로세스라 재시작하면 같이 죽고(재기동 때 RUNNING 은 FAILED 로 닫고 「이어서 진행해 줘」로 같은 세션 재개), 푸시는 사람이 본 뒤 올린다. `ClaudeCliAgent` 가 source 가 `maintain` 이면 `--disallowedTools Bash(git push:*)` 를 붙이고, 사용자 정의 MCP 를 빼고, JAVA_HOME 을 이 JVM 의 JDK 로 둔다. 창의 「푸시」= `MaintainService.push()`(`git push -u origin <현재 브랜치>`, 강제 없음), 「재시작 적용」= 기존 `/api/system/restart`(`busyCount` 에 `maintain.busy()` 포함). 「재시작 적용」은 `build/libs/dev-agent.jar` 수정 시각이 JVM 시작보다 나중일 때만 보인다.
+- **세션은 push·재시작을 하지 않는다.** 세션은 봇의 자식 프로세스라 재시작하면 같이 죽고(재기동 때 RUNNING 은 FAILED 로 닫고 「이어서 진행해 줘」로 같은 세션 재개), 푸시는 사람이 본 뒤 올린다. `ClaudeCliAgent` 가 source 가 `maintain` 이면 `--disallowedTools Bash(git push:*)` 를 붙이고, 사용자 정의 MCP 를 빼고, JAVA_HOME 을 이 JVM 의 JDK 로 둔다. 창의 「푸시」= `MaintainService.push()`(`git push -u origin <현재 브랜치>`, 강제 없음), 「재시작 적용」= 기존 `/api/system/restart`(`busyCount` 에 `maintain.busy()` 포함). 「재시작 적용」은 `build/libs/forgestead.jar` 수정 시각이 JVM 시작보다 나중일 때만 보인다.
 - 켜지는 조건: `maintain.repo-dir` 가 비면 실행 디렉터리가 소스 저장소(`.git`·`build.gradle`·`src/main/java`, `isSourceRepo`)일 때만. 배포판은 꺼져 있고 버튼도 숨는다(`GET /api/maintain` 의 `enabled`). 허용 도구는 `maintain.tools`.
 - 상태를 바꾸는 API(`POST /api/maintain`, `…/abort`, `/push`)는 전부 `SystemController.foreign(req)` 확인 — 요청이 코드 수정 세션으로 이어지므로 다른 사이트 페이지가 지시를 밀어 넣지 못하게. 새 엔드포인트를 추가할 때도 지킬 것.
 - 화면은 `ui.js` 의 "플랫폼 관리" 블록 하나(모든 탭 공통, `dialog.maint`). **SSE 를 쓰지 않고** 창이 열린 동안만 폴링한다(진행 중 2초, 저장소 상태 10초) — 탭 문서마다 연결을 열면 호스트당 6개 제한에 닿는다. 창(dialog)이 떠 있으면 토스트가 가려지므로 안내는 `mtNote`(창 안 한 줄). 알림함 항목의 link `#maintain` 은 창을 여는 신호.

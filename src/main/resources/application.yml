@@ -138,7 +138,7 @@ logging:
     root: INFO
     # 기본 INFO. DEBUG 로 두면 MyBatis 가 폴링마다 SQL 과 파라미터(메시지 본문 포함)를 찍어 로그의 90% 가까이를 차지한다(11-16 실측).
     # 문제를 추적할 때만 LOG_LEVEL_APP=DEBUG 로 올린다.
-    io.github.lib0823.devagent: ${LOG_LEVEL_APP:INFO}
+    io.github.forgestead: ${LOG_LEVEL_APP:INFO}
 
 # Claude 토큰 사용량(구독제: 비용 대신 토큰). 배터리 게이지의 5시간 창 예산 — 실제 한도에 걸리면 그 시점 사용량으로 자동 학습(bot_setting.usage_window_capacity)
 usage:

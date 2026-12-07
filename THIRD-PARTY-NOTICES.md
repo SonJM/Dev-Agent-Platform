@@ -1,6 +1,6 @@
 # 제3자 구성 요소와 라이선스
 
-Forgestead(2.7.4)의 실행 jar(`dev-agent.jar`)에 들어가는 구성 요소입니다. 의존 목록은 `./gradlew dependencies --configuration runtimeClasspath` 의 모든 group 입니다. 라이선스는 각 artifact 의 POM 으로 확인했고, POM 에 없는 것은 "확인 필요" 로 표시했습니다. 이 프로젝트 자신의 라이선스는 Apache-2.0([LICENSE](LICENSE), [NOTICE](NOTICE)).
+Forgestead(2.7.4)의 실행 jar(`forgestead.jar`)에 들어가는 구성 요소입니다. 의존 목록은 `./gradlew dependencies --configuration runtimeClasspath` 의 모든 group 입니다. 라이선스는 각 artifact 의 POM 으로 확인했고, POM 에 없는 것은 "확인 필요" 로 표시했습니다. 이 프로젝트 자신의 라이선스는 Apache-2.0([LICENSE](LICENSE), [NOTICE](NOTICE)).
 
 ## 라이브러리 (Maven)
 

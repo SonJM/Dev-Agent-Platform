@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Starts the app for QA on port 8778 in an isolated home directory (04 section 8).
-# QA_JAR: jar to run (default: <repo>/build/libs/dev-agent.jar). QA_HOME: run directory.
+# QA_JAR: jar to run (default: <repo>/build/libs/forgestead.jar). QA_HOME: run directory.
 # The embedded DB data is wiped on every start (DB reset); the unpacked pg-bin is kept.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
-JAR=${QA_JAR:-$REPO/build/libs/dev-agent.jar}
+JAR=${QA_JAR:-$REPO/build/libs/forgestead.jar}
 HOME_DIR=${QA_HOME:-$REPO/e2e/test-results/qa-home}
 [ -f "$JAR" ] || { echo "jar not found: $JAR"; exit 2; }
 PORT=8778

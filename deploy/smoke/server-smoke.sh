@@ -22,7 +22,7 @@ if [ -z "${DEV_AGENT_SSH:-}" ]; then
 fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-JAR="${1:-$ROOT/build/libs/dev-agent.jar}"
+JAR="${1:-$ROOT/build/libs/forgestead.jar}"
 if [ ! -f "$JAR" ]; then
   echo "SMOKE FAIL: jar 가 없습니다(먼저 ./gradlew bootJar)"
   exit 1
@@ -117,7 +117,7 @@ snap_bin > \"\$D/bin.before\"
 " || fail "실행 전 ~/bin 스냅샷 실패"
 
 # ---- 2. jar 업로드 ----------------------------------------------------------------------------
-"${SSH[@]}" "bash -lc $(printf '%q' "cat > $(printf '%q' "$REMOTE_DIR/dev-agent.jar")")" < "$JAR" 2>/dev/null \
+"${SSH[@]}" "bash -lc $(printf '%q' "cat > $(printf '%q' "$REMOTE_DIR/forgestead.jar")")" < "$JAR" 2>/dev/null \
   || fail "jar 를 올리지 못했습니다"
 echo "jar uploaded"
 
@@ -141,7 +141,7 @@ D=$(printf '%q' "$REMOTE_DIR")
   \$S nohup env -i HOME=\"\$HOME\" PATH=\"\$PATH\" LANG=\"\${LANG:-C.UTF-8}\" USER=\"\$(id -un)\" \
       DEV_AGENT_HOME=\"\$D\" ADMIN_PORT=$SMOKE_PORT MAINTAIN_ENABLED=false ISSUE_ENABLED=false \
       ISSUE_WORK_DIR=\"\$D/work\" DEV_AGENT_RUN_MODE=systemd \
-      java -Xmx512m -XX:+UseSerialGC -jar \"\$D/dev-agent.jar\" < /dev/null > \"\$D/out.log\" 2>&1 &
+      java -Xmx512m -XX:+UseSerialGC -jar \"\$D/forgestead.jar\" < /dev/null > \"\$D/out.log\" 2>&1 &
 )
 sleep 2
 [ -n \"\$(find_pids)\" ] && echo started || { echo 'not started'; exit 1; }

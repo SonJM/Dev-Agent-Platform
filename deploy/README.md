@@ -110,8 +110,8 @@ $EDITOR <APP_HOME>/.env                            # 자리표시자를 모두 �
 
 ```bash
 # 개발 PC (JDK 17)
-./gradlew test bootJar                            # → build/libs/dev-agent.jar
-scp build/libs/dev-agent.jar <SERVICE_USER>@<서버>:<APP_HOME>/dev-agent.jar
+./gradlew test bootJar                            # → build/libs/forgestead.jar
+scp build/libs/forgestead.jar <SERVICE_USER>@<서버>:<APP_HOME>/forgestead.jar
 ```
 
 ## 6. unit 설치·시작·로그 보기
@@ -222,13 +222,13 @@ sudo tailscale serve --https=8444 off ; kill %1
 
 ```bash
 # 갱신: 이슈 세션이 대기 상태(DESIGN_WAIT/REVIEW_WAIT)일 때 한다 — 작업 중 재시작하면 그 세션은 FAILED
-cp <APP_HOME>/dev-agent.jar <APP_HOME>/dev-agent.jar.prev       # 현재 jar 보관
-scp build/libs/dev-agent.jar <SERVICE_USER>@<서버>:<APP_HOME>/dev-agent.jar.new
-mv <APP_HOME>/dev-agent.jar.new <APP_HOME>/dev-agent.jar
+cp <APP_HOME>/forgestead.jar <APP_HOME>/forgestead.jar.prev       # 현재 jar 보관
+scp build/libs/forgestead.jar <SERVICE_USER>@<서버>:<APP_HOME>/forgestead.jar.new
+mv <APP_HOME>/forgestead.jar.new <APP_HOME>/forgestead.jar
 sudo systemctl restart dev-agent
 
 # 되돌리기
-mv <APP_HOME>/dev-agent.jar.prev <APP_HOME>/dev-agent.jar
+mv <APP_HOME>/forgestead.jar.prev <APP_HOME>/forgestead.jar
 sudo systemctl restart dev-agent
 ```
 

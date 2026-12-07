@@ -303,8 +303,8 @@ GitHub fine-grained PAT(비공개 저장소를 쓰려면 Repository access 를 "
 ```bash
 cp .env.example .env            # 1) 값 채우기 (GitHub 토큰, DB …)
 docker compose up -d postgres   # 2) DB (DB_URL 을 비우면 생략 — 내장 DB)
-gradlew.bat test bootJar        # 3) 빌드 → build/libs/dev-agent.jar  (JAVA_HOME=JDK 17)
-java -jar build/libs/dev-agent.jar   # 4) 실행 (작업 디렉터리 = 홈: .env · logs/ · work/ · 내장 DB 가 여기에 생김)
+gradlew.bat test bootJar        # 3) 빌드 → build/libs/forgestead.jar  (JAVA_HOME=JDK 17)
+java -jar build/libs/forgestead.jar   # 4) 실행 (작업 디렉터리 = 홈: .env · logs/ · work/ · 내장 DB 가 여기에 생김)
 ```
 
 - `.env` 가 없으면 첫 기동이 틀을 만듭니다(메신저 없음 모드). 채운 뒤 다시 실행합니다.
@@ -376,7 +376,7 @@ java -jar build/libs/dev-agent.jar   # 4) 실행 (작업 디렉터리 = 홈: .en
 ## 프로젝트 구조
 
 ```
-src/main/java/io/github/lib0823/devagent/
+src/main/java/io/github/forgestead/
   boot/       Bootstrap(.env 틀·메신저 없음 모드·내장 DB·초기 스키마) · EmbeddedDb
   routine/    Routine · RoutineMapper · RoutineService(예약 질의: 1분 틱 → 질의 접수)
   config/     Gw/Platform/Claude/Issue/Mcp Properties(record)
