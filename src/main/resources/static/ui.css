@@ -57,6 +57,10 @@ code, kbd { font-family: var(--mono); }
 .nav a.on .k { opacity: .8; }
 .nav a .k { font-family: var(--mono); font-size: 10px; opacity: .55; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
 .strip { display: flex; align-items: center; gap: 10px; flex: 1; flex-wrap: wrap; }
+/* T-054: let the status chip shrink (ellipsis) so a long state text cannot push #topRight past the page */
+.top .strip { min-width: 0; }
+.top .strip .chip { min-width: 0; max-width: 100%; }
+.top .strip .chip > span:not(.dot) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 @media (max-width: 860px) { .brand .s, .nav a .k { display: none; } .nav a { padding: 0 11px; } .top { gap: 10px; padding: 10px 14px; } }
 
