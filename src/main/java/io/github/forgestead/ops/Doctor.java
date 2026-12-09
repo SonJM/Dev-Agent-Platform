@@ -1,20 +1,23 @@
 package io.github.forgestead.ops;
 
+import io.github.forgestead.admin.SettingService;
 import io.github.forgestead.agent.CodingAgent;
 import io.github.forgestead.boot.Bootstrap;
 import io.github.forgestead.boot.LegacyEnvKeys;
 import io.github.forgestead.config.GitHubProperties;
 import io.github.forgestead.config.IssueProperties;
-import io.github.forgestead.platform.ChildEnv;
 import io.github.forgestead.issue.GitHubClient;
-import io.github.forgestead.admin.SettingService;
 import io.github.forgestead.messenger.MessengerService;
+import io.github.forgestead.platform.ChildEnv;
 import io.github.forgestead.platform.Os;
 import io.github.forgestead.platform.PortHealth;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /**
  * 설치 점검: 이 호스트에서 플랫폼이 제대로 돌 준비가 됐는지 항목별로 확인한다(플랫폼 탭 "설치 점검" 카드, 새 PC 에 설치했을 때의 길잡이).
@@ -41,12 +45,13 @@ public class Doctor {
     private final GitHubProperties github;
     private final GitHubClient githubClient;
     private final SettingService settings;
+    private final Environment env;
 
     private volatile List<Map<String, Object>> cache;
     private volatile long cachedAt;
 
     public Doctor(@Qualifier("reader") JdbcClient jdbc, CodingAgent agent, MessengerService messenger, IssueProperties issueProps, GitHubProperties github,
-                  GitHubClient githubClient, SettingService settings) {
+                  GitHubClient githubClient, SettingService settings, Environment env) {
         this.jdbc = jdbc;
         this.agent = agent;
         this.messenger = messenger;
@@ -54,6 +59,7 @@ public class Doctor {
         this.github = github;
         this.githubClient = githubClient;
         this.settings = settings;
+        this.env = env;
     }
 
     public List<Map<String, Object>> checks(boolean refresh) {
@@ -70,6 +76,7 @@ public class Doctor {
         out.add(messengerCheck());
         out.add(githubCheck());
         out.add(legacyEnv());
+        out.add(bindAddress());
         out.add(workDir());
         out.add(tool("node", "Node.js", List.of("node", "--version"), "warn", "JS 문법 검사(node --check)와 npx 기반 MCP 서버에 필요합니다. 없으면 그 검사만 생략됩니다."));
         if (Os.isWindows()) {
@@ -222,6 +229,64 @@ public class Doctor {
             return check("legacyEnv", "옛 설정 키", "ok", "옛 GITLAB_* 키 없음", null);
         }
         return check("legacyEnv", "옛 설정 키", "warn", "읽히지 않는 옛 키: " + String.join(", ", keys), LegacyEnvKeys.hint(keys));
+    }
+
+    /** 실효 바인드 주소(.env 반영 뒤의 server.address). 값이 없으면 모든 주소에 열리는 것과 같다. */
+    private Map<String, Object> bindAddress() {
+        return bindCheck(env.getProperty("server.address"));
+    }
+
+    private static final Pattern IPV4 = Pattern.compile("[0-9]{1,3}([.][0-9]{1,3}){3}");
+    private static final Pattern IPV6_CHARS = Pattern.compile("[0-9A-Fa-f:.]+");
+    private static final int MAX_OCTET = 255;
+    private static final int LOOPBACK_FIRST_OCTET = 127;
+    private static final String BIND_NAME = "바인드 주소";
+    private static final String BIND_HINT = ".env 의 SERVER_ADDRESS 를 지우거나 127.0.0.1 로 두세요. 원격 접속은 리버스 프록시·Tailscale 뒤에서 하세요.";
+
+    /** 루프백이면 ok, 그 밖은 warn(일부러 연 경우를 막지 않는다). DNS 조회는 하지 않는다. */
+    static Map<String, Object> bindCheck(String address) {
+        if (isLoopback(address)) {
+            return check("bind", BIND_NAME, "ok", "루프백 " + address.strip() + " 에만 열려 있음", null);
+        }
+        String shown = blank(address) ? "(비어 있음 — 모든 주소)" : address.strip();
+        return check("bind", BIND_NAME, "warn", "루프백이 아닌 주소에 열려 있음: " + shown, BIND_HINT);
+    }
+
+    /** 127.0.0.0/8 · ::1 · localhost 만 true. 그 밖의 이름·잘못된 형식은 DNS 조회 없이 false. */
+    static boolean isLoopback(String address) {
+        if (blank(address)) {
+            return false;
+        }
+        String a = address.strip();
+        if (a.startsWith("[") && a.endsWith("]")) {
+            a = a.substring(1, a.length() - 1);
+        }
+        if ("localhost".equalsIgnoreCase(a)) {
+            return true;
+        }
+        if (IPV4.matcher(a).matches()) {
+            return isLoopbackIpv4(a);
+        }
+        if (!a.contains(":") || !IPV6_CHARS.matcher(a).matches()) {
+            return false;   // localhost 외의 이름, 영역 id(%) 같은 그 밖의 형식은 조회하지 않고 경고
+        }
+        try {
+            // ':' 가 든 문자열은 JDK 가 이름 조회로 넘기지 않는다(형식이 틀리면 UnknownHostException)
+            return InetAddress.getByName(a).isLoopbackAddress();
+        } catch (UnknownHostException e) {
+            return false;
+        }
+    }
+
+    /** 옥텟마다 0~255 십진수(앞자리 0 불허)가 아니면 false — InetAddress 로 넘기지 않으므로 이름 조회로 빠질 길이 없다. */
+    private static boolean isLoopbackIpv4(String a) {
+        String[] octets = a.split("[.]");
+        for (String o : octets) {
+            if ((o.length() > 1 && o.charAt(0) == '0') || Integer.parseInt(o) > MAX_OCTET) {
+                return false;
+            }
+        }
+        return Integer.parseInt(octets[0]) == LOOPBACK_FIRST_OCTET;
     }
 
     static Map<String, Object> check(String key, String name, String status, String detail, String hint) {
