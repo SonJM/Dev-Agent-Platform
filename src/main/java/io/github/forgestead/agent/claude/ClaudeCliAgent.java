@@ -5,7 +5,6 @@ import io.github.forgestead.platform.CallStats;
 import io.github.forgestead.platform.ChildEnv;
 import io.github.forgestead.platform.PortHealth;
 import io.github.forgestead.issue.IssueEvent;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -13,10 +12,8 @@ import io.github.forgestead.admin.SettingService;
 import io.github.forgestead.config.ClaudeProperties;
 import io.github.forgestead.config.IssueProperties;
 import io.github.forgestead.mcp.McpConfigService;
-import org.springframework.beans.factory.annotation.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -42,9 +39,10 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>
  * 출력은 {@code --output-format stream-json --verbose} 로 받아 진행 중 도구 호출(Read/Edit/Bash…)과
  * 중간 텍스트를 {@link Listener} 로 실시간 전달하고(모니터 화면), 최종 {@code result} 이벤트를 반환한다.
+ * <p>
+ * 컴포넌트 스캔 대상이 아니다 — {@code config/AdapterSelection} 이 설정값(platform.coding-agent)을 보고 직접 만들며
+ * 관리자 포트(adminPort)도 거기서 넘긴다.
  */
-@Component
-@ConditionalOnProperty(prefix = "platform", name = "coding-agent", havingValue = "claude-cli", matchIfMissing = true)
 public class ClaudeCliAgent implements CodingAgent {
 
     @Override
@@ -133,7 +131,7 @@ public class ClaudeCliAgent implements CodingAgent {
                              SettingService settings,
                              io.github.forgestead.llm.UsageService usage,
                              io.github.forgestead.skill.SkillService skills,
-                             @Value("${server.port:8777}") int adminPort) {
+                             int adminPort) {
         this.skills = skills;
         this.usage = usage;
         this.claude = claude;

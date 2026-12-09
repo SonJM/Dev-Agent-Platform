@@ -5,8 +5,6 @@ import io.github.forgestead.messenger.SelfInbox;
 import io.github.forgestead.platform.PortHealth;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 
@@ -15,8 +13,6 @@ import java.time.Duration;
  * 메신저 어댑터를 추가하지 않은 기본 설치에서 쓰인다(기본값).
  * 확인·알림은 대시보드로만 오간다.
  */
-@Component
-@ConditionalOnProperty(prefix = "platform", name = "messenger", havingValue = "none")
 public class NoMessengerAdapter implements MessengerPort {
 
     public static final String PROVIDER = "none";

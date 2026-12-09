@@ -31,11 +31,12 @@ server:
       max: 16                      # 관리 페이지·대시보드(로컬 1인)용. 기본 200 은 과하다
       min-spare: 2
 
-# 플랫폼 어댑터 선택(포트-어댑터). 값에 해당하는 구현체 빈만 뜬다 — 새 메신저/LLM 은 포트를 구현한 빈을 추가하고 여기 값만 바꾼다.
-#   messenger    : MessengerPort  구현체 (none | telegram | 직접 추가한 어댑터: slack 등)
-#   coding-agent : CodingAgent 구현체 (claude-cli | 추후 claude-api …) — 이슈 분석/수정/검증, 질의
+# 플랫폼 어댑터 선택(포트-어댑터, 02 D-16). 값에 맞는 어댑터 하나만 config/AdapterSelection 이 실행 때 만든다(대소문자 무시) —
+# 새 어댑터는 포트를 구현하고 그 클래스의 후보 맵에 항목을 추가한다.
+#   messenger    : MessengerPort  구현체 (none | telegram)
+#   coding-agent : CodingAgent 구현체 (claude-cli) — 이슈 분석/수정/검증, 질의
 platform:
-  messenger: ${PLATFORM_MESSENGER:none}   # none(메신저 없이 화면만) | telegram | 추가한 MessengerPort 어댑터 이름
+  messenger: ${PLATFORM_MESSENGER:none}   # none(메신저 없이 화면만) | telegram
   coding-agent: ${PLATFORM_CODING_AGENT:claude-cli}
   # 운영 알림(M6)
   ops:

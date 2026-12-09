@@ -25,6 +25,7 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.stream.StreamSupport;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -69,13 +70,23 @@ class ContextSmokeTest {
     @Autowired Doctor doctor;
     @Autowired SettingService settings;
     @Autowired ConfigurableEnvironment env;
+    @Autowired org.springframework.context.ApplicationContext ctx;
 
     @Test
     void contextLoadsWithCoreBeans_TC051() {
         assertInstanceOf(NoMessengerAdapter.class, messenger);
+        assertInstanceOf(io.github.forgestead.agent.claude.ClaudeCliAgent.class, agent);
         assertNotNull(agent);
         assertNotNull(doctor);
         assertNotNull(settings);
+    }
+
+    /** TC-053 ③: 포트 빈은 하나(none)이고 선택되지 않은 Telegram 어댑터 빈은 없다. */
+    @Test
+    void onePortBeanAndNoUnselectedTelegramBean_TC053() {
+        assertEquals(1, ctx.getBeansOfType(MessengerPort.class).size());
+        assertEquals("none", messenger.provider());
+        assertEquals(0, ctx.getBeansOfType(io.github.forgestead.messenger.telegram.TelegramMessengerAdapter.class).size());
     }
 
     @Test

@@ -3,7 +3,7 @@ package io.github.forgestead.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * 플랫폼 운영 설정 (prefix: platform). 어댑터 선택 키(messenger, coding-agent)는 {@code @ConditionalOnProperty} 가 읽고,
+ * 플랫폼 운영 설정 (prefix: platform). 어댑터 선택 키(messenger, coding-agent)는 {@link AdapterSelection} 이 읽고,
  * 여기서는 운영 알림(시작·오류)만 묶는다.
  */
 @ConfigurationProperties(prefix = "platform")

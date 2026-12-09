@@ -1,7 +1,7 @@
 # 02. 아키텍처 설계서
 
 > Dev Agent — 개인 개발 서버용 에이전트 운용 플랫폼으로의 전환(2.0)
-> 버전 0.21 · 2026-12-07 · 상태: Draft
+> 버전 0.22 · 2026-12-09 · 상태: Draft
 > 선행 문서: [01. 요구사항 정의서](./01-requirements.md)
 
 현재 구조의 상세는 `CLAUDE.md`·`README.md`가 기준이다. 이 문서는 **목표 구조와 바뀌는 부분의 결정**만 적는다.
@@ -352,6 +352,10 @@ sequenceDiagram
 #### D-16. (3.0.0) 어댑터: 실행 때 선택
 - 배경(가정, OI-60 ① — T-045에서 확인): native(AOT)에서는 `@ConditionalOnProperty`가 **빌드 때** 평가돼, 지금 `platform.messenger`·`platform.coding-agent` 값으로 어댑터를 고르는 4곳(`messenger/none/NoMessengerAdapter`·`messenger/telegram/TelegramMessengerAdapter`·`agent/claude/ClaudeCliAgent`·`config/PlatformProperties` 관련)이 실행 때 설정으로 바뀌지 않는다. D-15로 화면에서 Telegram 토큰을 넣는 흐름에도 실행 때 전환이 필요하다.
 - 방향: 어댑터를 모두 빈으로 등록하고, 설정값을 보고 고르는 선택 빈 하나가 포트(`MessengerPort`·`CodingAgent`)를 내놓는다. 코어는 지금처럼 포트만 본다(04 §3 규칙 1). 구체 구조는 T-045가 시연한 방식을 ③에서 정한다.
+- 구조 결정(2026-12-09, T-058): 위 방향의 「모두 빈으로 등록하고 고르기」 대신 **선택된 어댑터만 만드는 팩토리**로 한다. `config/AdapterSelection`(`@Configuration(proxyBeanMethods=false)`)의 `@Bean` 메서드가 `platform.messenger`(`none`|`telegram`)·`platform.coding-agent`(`claude-cli`) 값을 보고 해당 어댑터를 직접 `new`해 `MessengerPort`·`CodingAgent` 빈으로 내놓는다. 고르는 곳은 정적 메서드 `select(키, 값, 후보 맵)` 하나다 — 후보 맵(`Map<String, Supplier<T>>`, 키는 소문자 값)이 허용 값 목록과 생성 분기를 겸해 오류 메시지의 허용 값이 분기와 어긋날 수 없다. 어댑터 클래스는 `@Component`가 아니다(스캔 등록 없음). 코어 주입 지점은 포트 타입 그대로.
+  - 근거: 선택되지 않은 어댑터는 만들어지지 않으므로 외부 호출·스레드(Telegram `TelegramHttpApi.WATCHDOG`)·스케줄 0이 시험이 아니라 구조로 보장된다. AOT에서 빈 정의는 빌드 때 고정돼도 값 분기는 실행 때 일어난다(T-045 ⓔ의 `a`/`b` 정상과 같은 원리).
+  - 규칙: 모르는 값·빈 값은 기동 실패(메시지에 키 이름·입력 값(40자까지)·허용 값 목록). 값은 앞뒤 공백을 떼고 2.x(`@ConditionalOnProperty`)처럼 대소문자를 가리지 않는다(`strip().toLowerCase(Locale.ROOT)`). 두 키의 `@Value`는 기본값을 둔다(`none`·`claude-cli`). 어댑터는 Spring 생명주기 기능(`@PostConstruct`·`@Scheduled`·`@Value` 등)에 기대지 않고 생성자로 받은 값만 쓴다. **새 어댑터를 추가하려면 포트를 구현하고 `AdapterSelection`의 후보 맵에 항목 하나를 더한다**(포트 구현 빈만 추가하던 2.x와 다름 — `application.yml` 주석·CLAUDE.md 「포트-어댑터 구조」도 이 기준).
+  - 남은 것: 실행 중 재시작 없이 바꾸기는 D-15(OI-66) 범위.
 
 #### D-17. (3.0.0) 이름·라이선스·저장소
 - Java 패키지 `io.github.forgestead`(하위 패키지는 바로 아래), Maven groupId `io.github.forgestead`·artifactId `forgestead`, 배포·명령 이름 `forgestead`, jar `forgestead.jar`(P-001 D-1·D-2, PM 근거는 P-001 §3.3). 화면 표시 이름·환경변수 접두어·로그·unit·데이터 경로 이름은 OI-63.
@@ -423,4 +427,5 @@ flowchart TB
 | 2026-12-07 | 0.19 | T-046 검수: §4.1 (3.0.0) 프레임워크 행을 Spring Boot 4.2.x(확정, P-001 §3.7)로 — 지원 기간·요구 사양 출처, 메인 앱 올림은 DB 계층 교체 뒤 |
 | 2026-12-07 | 0.20 | OI-72 결정: D-14 설계 담당을 dba에서 backend-dev 설계안(T-047)으로 |
 | 2026-12-07 | 0.21 | T-047 검수: D-14에 SQLite 설계 결정 요약(직렬화 방식·날짜 형식·스키마 방식, 상세 03 §7) |
+| 2026-12-09 | 0.22 | T-058 검수: D-16에 구조 결정 기록 — 선택된 어댑터만 만드는 팩토리(`config/AdapterSelection`), 후보 맵 한 곳(`select`), 공백 제거·대소문자 무시·40자 절단·생명주기 어노테이션 금지·새 어댑터 추가 방법 |
 | 2026-11-30 | 0.17 | OI-50 결정: §2.3 메신저 선택지(버튼) 규약 — 포트 default 메서드 4개·`IncomingMessage.choiceId`·코어 `ChoiceRegistry`(뜻은 코어, 그리기는 어댑터)와 결정 근거, §3.1 버튼 눌림 처리. T-036·T-037 |

@@ -10,9 +10,6 @@ import io.github.forgestead.messenger.SelfMessage;
 import io.github.forgestead.platform.PortHealth;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -40,8 +37,6 @@ import java.util.function.LongSupplier;
  *   <li>토큰·대화 id 는 로그·예외·health 에 싣지 않는다(예외는 {@link TelegramApiException} — cause 없음).</li>
  * </ul>
  */
-@Component
-@ConditionalOnProperty(prefix = "platform", name = "messenger", havingValue = "telegram")
 public class TelegramMessengerAdapter implements MessengerPort {
 
     public static final String PROVIDER = "telegram";
@@ -101,12 +96,11 @@ public class TelegramMessengerAdapter implements MessengerPort {
     private record Candidate(long chatId, String name, OffsetDateTime at) {
     }
 
-    @Autowired
     public TelegramMessengerAdapter(TelegramProperties props) {
         this(props, new TelegramHttpApi(props), TelegramMessengerAdapter::sleepMillis, System::currentTimeMillis);
     }
 
-    /** 시험용: 가짜 API·대기 함수를 넣는다(생성자가 둘이라 공개 쪽에 @Autowired). */
+    /** 시험용: 가짜 API·대기 함수를 넣는다. */
     TelegramMessengerAdapter(TelegramProperties props, TelegramApi api, LongConsumer sleeper) {
         this(props, api, sleeper, System::currentTimeMillis);
     }
