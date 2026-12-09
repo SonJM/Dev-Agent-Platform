@@ -1,7 +1,7 @@
 package io.github.forgestead.messenger.telegram;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.config.TelegramProperties;
 import io.github.forgestead.messenger.SelfInbox;
 import io.github.forgestead.platform.PortHealth;
@@ -26,7 +26,7 @@ class TelegramMessengerAdapterTest {
 
     private static final String TOKEN = "111111:FAKE-token-for-tests";   // 시험용 가짜 값
     private static final long CHAT = 4242L;
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = new tools.jackson.databind.json.JsonMapper();
 
     /** 메서드별 대기열에서 응답(JsonNode 또는 RuntimeException)을 꺼내 주고 호출을 기록한다. */
     static class FakeApi implements TelegramApi {

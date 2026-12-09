@@ -3,8 +3,8 @@ package io.github.forgestead.messenger.telegram;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.config.TelegramProperties;
 import io.github.forgestead.messenger.Choice;
 import io.github.forgestead.messenger.IncomingMessage;
@@ -31,7 +31,7 @@ class TelegramChoicesTest {
     private static final long CHAT = 4242L;
     private static final String ID_A = "AAAAAAAAAAAAAAAA";
     private static final String ID_B = "bbbbbbbb_-bbbbbb";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = new tools.jackson.databind.json.JsonMapper();
 
     static class FakeApi implements TelegramApi {
         record Call(String method, Map<String, Object> params) {

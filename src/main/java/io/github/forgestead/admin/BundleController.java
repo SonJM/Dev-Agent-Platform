@@ -1,6 +1,6 @@
 package io.github.forgestead.admin;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.github.forgestead.issue.IssueProjects;
 import io.github.forgestead.mcp.McpConfigService;
 import io.github.forgestead.messenger.MessengerService;
@@ -126,7 +126,7 @@ public class BundleController {
     @PostMapping("/api/bundle/import")
     public Map<String, Object> importBundle(@RequestBody JsonNode b) {
         Map<String, Object> out = new LinkedHashMap<>();
-        if (b == null || !FORMAT.equals(b.path("format").asText())) {
+        if (b == null || !FORMAT.equals(b.path("format").asString(""))) {
             out.put("ok", false);
             out.put("result", "Dev Agent 구성 묶음 파일이 아닙니다(format 이 " + FORMAT + " 여야 합니다).");
             return out;
@@ -139,7 +139,7 @@ public class BundleController {
             s.setDescription(text(n, "description"));
             s.setBody(text(n, "body"));
             s.setStages(text(n, "stages"));
-            s.setEnabled(n.path("enabled").asBoolean(true));
+            s.setEnabled(bool(n.path("enabled"), true));
             try {
                 skills.save(s);
                 nSkill++;
@@ -158,7 +158,7 @@ public class BundleController {
             s.setHeaders(text(n, "headers"));
             s.setTools(text(n, "tools"));
             s.setDescription(text(n, "description"));
-            s.setEnabled(n.path("enabled").asBoolean(true));
+            s.setEnabled(bool(n.path("enabled"), true));
             try {
                 mcp.saveCustom(s);        // 비밀값이 든 헤더는 여기 검증에서 거부된다
                 nMcp++;
@@ -175,11 +175,11 @@ public class BundleController {
             r.setProjects(text(n, "projects"));
             r.setModel(text(n, "model"));
             r.setEffort(text(n, "effort"));
-            r.setVerify(n.hasNonNull("verify") ? n.get("verify").asBoolean() : null);
+            r.setVerify(n.hasNonNull("verify") ? bool(n.get("verify"), false) : null);
             r.setDays(text(n, "days"));
             r.setRunAt(text(n, "runAt"));
-            r.setNotify(n.path("notify").asBoolean(false));
-            r.setEnabled(n.path("enabled").asBoolean(true));
+            r.setNotify(bool(n.path("notify"), false));
+            r.setEnabled(bool(n.path("enabled"), true));
             existing.stream().filter(e -> e.getName().equals(r.getName())).findFirst().ifPresent(e -> r.setId(e.getId()));
             try {
                 routines.save(r);
@@ -230,7 +230,7 @@ public class BundleController {
         }
         List<String> kinds = new ArrayList<>();
         for (JsonNode k : v) {
-            kinds.add(k.asText("").strip());
+            kinds.add(k.asString("").strip());
         }
         settings.setMessengerNotifyOff(kinds, MessengerService.NOTICES.keySet());
         return true;
@@ -245,16 +245,16 @@ public class BundleController {
                 model(st, "verifyModel", cur.verifyModel()), effort(st, "verifyEffort", cur.verifyEffort()));
         settings.setAgentModels(next);
         if (st.hasNonNull("subagents")) {
-            settings.setAgentSubagents(st.get("subagents").asBoolean());
+            settings.setAgentSubagents(bool(st.get("subagents"), false));
         }
         if (st.hasNonNull("teams")) {
-            settings.setAgentTeams(st.get("teams").asBoolean());
+            settings.setAgentTeams(bool(st.get("teams"), false));
         }
         // 대상 프로젝트는 합친다(이 PC 에만 있는 프로젝트를 지우지 않는다). 새 대상은 일괄 저장과 같은 규칙(IssueProjects)으로 확인한다.
         if (st.path("projects").isArray()) {
             List<String> incoming = new ArrayList<>();
             for (JsonNode p : st.path("projects")) {
-                incoming.add(p.asText("").strip());
+                incoming.add(p.asString("").strip());
             }
             return issueProjects.mergeProjects(incoming);
         }
@@ -262,7 +262,7 @@ public class BundleController {
     }
 
     private static String model(JsonNode st, String key, String cur) {
-        String v = st.path(key).asText("").strip().toLowerCase();
+        String v = st.path(key).asString("").strip().toLowerCase();
         if (v.isEmpty()) {
             return cur;
         }
@@ -273,7 +273,7 @@ public class BundleController {
     }
 
     private static String effort(JsonNode st, String key, String cur) {
-        String v = st.path(key).asText("").strip().toLowerCase();
+        String v = st.path(key).asString("").strip().toLowerCase();
         if (v.isEmpty()) {
             return cur;
         }
@@ -283,8 +283,31 @@ public class BundleController {
         return v;
     }
 
+    /**
+     * Jackson 2 {@code asBoolean(dflt)} 의미: 불리언은 값, 문자열은 앞뒤 공백을 뺀 "true"/"false"(그 외 기본값),
+     * 정수는 0 이 아니면 true, 그 밖(실수·배열·객체·null·누락)은 기본값. Jackson 3 의 기본값 없는 접근자는
+     * 이런 입력에 예외를 던지므로 쓰지 않는다.
+     */
+    static boolean bool(JsonNode v, boolean dflt) {
+        if (v == null) {
+            return dflt;
+        }
+        if (v.isBoolean()) {
+            return v.booleanValue();
+        }
+        if (v.isString()) {
+            String s = v.stringValue().strip();
+            return "true".equals(s) ? true : "false".equals(s) ? false : dflt;
+        }
+        if (v.isIntegralNumber()) {
+            return v.bigIntegerValue().signum() != 0;
+        }
+        return dflt;
+    }
+
+    /** 값 노드면 그 문자열, 누락·배열·객체면 "" (Jackson 2 {@code asText()} 와 같음), JSON null 이면 null. */
     private static String text(JsonNode n, String key) {
         JsonNode v = n.get(key);
-        return v == null || v.isNull() ? null : v.asText();
+        return v == null || v.isNull() ? null : v.asString("");
     }
 }

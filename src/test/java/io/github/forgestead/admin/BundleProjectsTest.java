@@ -1,7 +1,7 @@
 package io.github.forgestead.admin;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.issue.IssueProjects;
 import io.github.forgestead.routine.RoutineService;
 import io.github.forgestead.mcp.McpConfigService;
@@ -30,7 +30,7 @@ class BundleProjectsTest {
         when(issueProjects.mergeProjects(anyList())).thenReturn("대상 프로젝트 추가 1 · 거부 1 — 조직 저장소는 대상으로 할 수 없습니다.");
         BundleController c = new BundleController(mock(SkillService.class), mock(McpConfigService.class),
                 mock(RoutineService.class), settings, issueProjects);
-        JsonNode body = new ObjectMapper().readTree(
+        JsonNode body = new tools.jackson.databind.json.JsonMapper().readTree(
                 "{\"format\":\"dev-agent-bundle\",\"settings\":{\"projects\":[\"me/a\",\"org/o\"]}}");
 
         Map<String, Object> out = c.importBundle(body);

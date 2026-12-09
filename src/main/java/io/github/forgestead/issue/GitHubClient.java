@@ -1,7 +1,7 @@
 package io.github.forgestead.issue;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.config.GitHubProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,7 +46,7 @@ public class GitHubClient {
     /** 토큰 만료일 응답 헤더(fine-grained PAT 일 때만 온다). */
     public static final String EXPIRATION_HEADER = "github-authentication-token-expiration";
     private static final Pattern REPO = Pattern.compile("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+");
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = io.github.forgestead.config.JsonDefaults.mapper();
 
     private final GitHubProperties props;
     private final RestClient rest;
@@ -124,7 +124,7 @@ public class GitHubClient {
             throw new IllegalStateException("GitHub 저장소 조회 실패: " + repo);
         }
         String path = text(p, "full_name", repo);
-        return new Project(p.get("id").asLong(), path, text(p, "default_branch", "main"),
+        return new Project(p.get("id").asLong(0L), path, text(p, "default_branch", "main"),
                 text(p, "clone_url", props.cloneUrl(path)), text(p, "html_url", props.repoUrl(path)),
                 text(p.path("owner"), "type", ""));
     }
@@ -157,7 +157,7 @@ public class GitHubClient {
         List<String> out = new ArrayList<>();
         if (arr != null && arr.isArray()) {
             for (JsonNode n : arr) {
-                String name = n.path("name").asText();
+                String name = n.path("name").asString("");
                 if (!name.isEmpty() && (needle.isEmpty() || name.toLowerCase().contains(needle))) {
                     out.add(name);
                 }
@@ -268,7 +268,7 @@ public class GitHubClient {
         if (n == null || !n.hasNonNull("number")) {
             throw new IllegalStateException("GitHub 이슈 등록 실패: " + repo);
         }
-        log.info("GitHub 이슈 등록 repo={} number={}", repo, n.get("number").asLong());
+        log.info("GitHub 이슈 등록 repo={} number={}", repo, n.get("number").asLong(0L));
         return toIssue(n);
     }
 
@@ -369,7 +369,7 @@ public class GitHubClient {
                 if (bytes.length > 0) {
                     try {
                         json = JSON.readTree(bytes);
-                    } catch (IOException e) {
+                    } catch (tools.jackson.core.JacksonException e) {
                         json = null;                       // JSON 이 아닌 본문(프록시 오류 페이지 등)은 문구 없이 상태 코드만
                     }
                 }
@@ -439,14 +439,14 @@ public class GitHubClient {
     private static Issue toIssue(JsonNode n) {
         List<String> labels = new ArrayList<>();
         if (n.path("labels").isArray()) {
-            n.path("labels").forEach(l -> labels.add(l.isTextual() ? l.asText() : l.path("name").asText()));
+            n.path("labels").forEach(l -> labels.add(l.isTextual() ? l.asString("") : l.path("name").asString("")));
         }
-        return new Issue(n.path("number").asLong(), text(n, "title", ""), text(n, "body", ""),
+        return new Issue(n.path("number").asLong(0L), text(n, "title", ""), text(n, "body", ""),
                 text(n, "html_url", ""), labels, text(n.path("user"), "login", "?"), text(n, "author_association", ""), text(n, "created_at", ""),
                 text(n, "state", "open"));
     }
 
     private static String text(JsonNode n, String field, String dflt) {
-        return n != null && n.hasNonNull(field) ? n.get(field).asText() : dflt;
+        return n != null && n.hasNonNull(field) ? n.get(field).asString("") : dflt;
     }
 }

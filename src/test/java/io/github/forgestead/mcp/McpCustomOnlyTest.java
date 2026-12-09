@@ -1,7 +1,7 @@
 package io.github.forgestead.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.config.IssueProperties;
 import io.github.forgestead.config.McpProperties;
 import org.junit.jupiter.api.Test;
@@ -63,7 +63,7 @@ class McpCustomOnlyTest {
         assertEquals(List.of("opensearch"), svc.serverNames());
         Path cfg = svc.configPath();
         assertNotNull(cfg);
-        JsonNode servers = new ObjectMapper().readTree(Files.readString(cfg)).path("mcpServers");
+        JsonNode servers = new tools.jackson.databind.json.JsonMapper().readTree(Files.readString(cfg)).path("mcpServers");
         assertEquals(1, servers.size());
         assertTrue(servers.has("opensearch"));
         assertEquals("http://localhost:9/mcp", servers.path("opensearch").path("url").asText());
@@ -77,7 +77,7 @@ class McpCustomOnlyTest {
 
         Path session = svc.configPath();
         assertNotNull(session);
-        JsonNode servers = new ObjectMapper().readTree(Files.readString(session)).path("mcpServers");
+        JsonNode servers = new tools.jackson.databind.json.JsonMapper().readTree(Files.readString(session)).path("mcpServers");
         assertEquals(1, servers.size());
         assertFalse(servers.has("playwright"));
         assertTrue(servers.has("jira"));

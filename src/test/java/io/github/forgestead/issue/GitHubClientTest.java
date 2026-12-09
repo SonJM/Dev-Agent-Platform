@@ -1,7 +1,7 @@
 package io.github.forgestead.issue;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.config.GitHubProperties;
 import io.github.forgestead.issue.FakeGitHubServer.Reply;
 import io.github.forgestead.issue.GitHubException.Kind;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GitHubClientTest {
 
     private static final String TOKEN = "test-token-value-123";   // 시험용 가짜 값
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = new tools.jackson.databind.json.JsonMapper();
 
     private FakeGitHubServer server;
     private GitHubClient client;

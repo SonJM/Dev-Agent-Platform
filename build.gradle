@@ -1,11 +1,11 @@
 plugins {
-    id 'org.springframework.boot' version '3.3.5'
-    id 'io.spring.dependency-management' version '1.1.6'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
     id 'java'
 }
 
 group = 'io.github.forgestead'
-version = '3.0.0-alpha.3'
+version = '3.0.0-alpha.4'
 
 java {
     toolchain {
@@ -19,9 +19,9 @@ repositories {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter'
-    implementation 'org.springframework.boot:spring-boot-starter-json'
-    implementation 'org.springframework.boot:spring-boot-starter-web'   // 로컬 관리 페이지(localhost 전용)
-    implementation 'me.paulschwarz:spring-dotenv:4.0.0'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'   // 로컬 관리 페이지(localhost 전용)
+    implementation 'org.springframework.boot:spring-boot-starter-restclient'   // RestClient.Builder 자동 구성(GitHubClient) — Boot 4 에서 web starter 에서 분리됨
+    implementation 'me.paulschwarz:springboot4-dotenv:5.1.0'
 
     // --- DB: SQLite 파일 하나 + JdbcClient (03 §7) ---
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'   // JdbcClient · HikariCP

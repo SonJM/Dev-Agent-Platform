@@ -1,5 +1,7 @@
 package io.github.forgestead.issue;
 
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+
 import java.time.OffsetDateTime;
 
 /**
@@ -12,6 +14,8 @@ import java.time.OffsetDateTime;
  *   PREPARING/READY 는 '활성(active)' 세션으로 치지 않는다 — 사용자 확인은 항상 1건만 받는다.
  * </pre>
  */
+/** JSON 키 순서는 3.3.5(Jackson 2) 출력과 같게 고정한다 — Jackson 3 는 파생 getter(active/waiting/pending) 순서가 달랐다(T-051 R-3). */
+@JsonPropertyOrder({"id", "projectPath", "issueNumber", "issueTitle", "issueUrl", "defaultBranch", "state", "claudeSessionId", "branchName", "designText", "changeSummary", "commitSha", "prUrl", "lastError", "feedbackRounds", "workType", "baseBranch", "verifyRounds", "verifyResult", "createdAt", "updatedAt", "active", "waiting", "pending"})
 public class IssueSession {
 
     public static final String NEW = "NEW";

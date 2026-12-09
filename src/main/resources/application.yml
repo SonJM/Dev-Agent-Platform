@@ -3,6 +3,8 @@ spring:
     name: dev-agent
   main:
     banner-mode: "off"
+  jackson:
+    use-jackson2-defaults: true   # Boot 4 의 Jackson 3 기본값(속성 알파벳 정렬 등)이 아니라 3.3.5(Jackson 2) 때의 JSON 출력·읽기 동작 유지 (T-051 R-3)
   web:
     resources:
       cache:
@@ -23,6 +25,7 @@ access:
 server:
   address: 127.0.0.1
   port: ${ADMIN_PORT:8777}
+  shutdown: immediate              # Boot 3.4 부터 기본이 graceful(30초 대기) — 열린 SSE 연결 때문에 재시작·종료가 매번 30초 늦는다. 3.3.5 동작으로 되돌림 (T-051 R-2)
   tomcat:
     threads:
       max: 16                      # 관리 페이지·대시보드(로컬 1인)용. 기본 200 은 과하다

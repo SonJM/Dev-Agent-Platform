@@ -69,7 +69,7 @@ public class UsageService {
     private static final String PLAN_USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
     private static final java.net.http.HttpClient HTTP = java.net.http.HttpClient.newBuilder()
             .connectTimeout(java.time.Duration.ofSeconds(10)).build();
-    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+    private static final tools.jackson.databind.ObjectMapper JSON = io.github.forgestead.config.JsonDefaults.mapper();
     private final boolean planApi;
     private final java.nio.file.Path credentials;
     private volatile Map<String, Object> planCache;
@@ -97,7 +97,7 @@ public class UsageService {
                 return fresh(planCache);
             }
             try {
-                com.fasterxml.jackson.databind.JsonNode cred = JSON.readTree(java.nio.file.Files.readString(credentials));
+                tools.jackson.databind.JsonNode cred = JSON.readTree(java.nio.file.Files.readString(credentials));
                 String token = cred.path("claudeAiOauth").path("accessToken").asText("");
                 if (token.isBlank()) {
                     throw new IllegalStateException("credentials 에 accessToken 없음");
@@ -112,12 +112,12 @@ public class UsageService {
                 if (res.statusCode() != 200) {
                     throw new IllegalStateException("HTTP " + res.statusCode());
                 }
-                com.fasterxml.jackson.databind.JsonNode n = parseUsageBody(res.body());
+                tools.jackson.databind.JsonNode n = parseUsageBody(res.body());
                 Map<String, Object> out = new LinkedHashMap<>();
                 out.put("fiveHour", window(n.path("five_hour")));
                 out.put("sevenDay", window(n.path("seven_day")));
                 List<Map<String, Object>> limits = new ArrayList<>();
-                for (com.fasterxml.jackson.databind.JsonNode l : n.path("limits")) {
+                for (tools.jackson.databind.JsonNode l : n.path("limits")) {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("kind", l.path("kind").asText(""));
                     m.put("percent", l.path("percent").asDouble(0));
@@ -147,10 +147,10 @@ public class UsageService {
     }
 
     /** 구독 API 응답 본문 해석. 실패는 인증 파일 단계와 구분되게 고정 문구로 바꿔 던진다(본문은 문구에 싣지 않고 cause 로만). */
-    static com.fasterxml.jackson.databind.JsonNode parseUsageBody(String body) {
+    static tools.jackson.databind.JsonNode parseUsageBody(String body) {
         try {
             return JSON.readTree(body);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalStateException("구독 API 응답 형식 오류", e);
         }
     }
@@ -165,7 +165,7 @@ public class UsageService {
         if (e instanceof java.nio.file.NoSuchFileException) {
             return CREDENTIALS_LABEL + " 없음";
         }
-        if (e instanceof com.fasterxml.jackson.core.JsonProcessingException) {
+        if (e instanceof tools.jackson.core.JacksonException) {
             return CREDENTIALS_LABEL + " 형식 오류";
         }
         if (e instanceof java.nio.file.FileSystemException) {
@@ -227,7 +227,7 @@ public class UsageService {
         }
     }
 
-    private static Map<String, Object> window(com.fasterxml.jackson.databind.JsonNode w) {
+    private static Map<String, Object> window(tools.jackson.databind.JsonNode w) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("percent", w.path("utilization").asDouble(0));
         m.put("resetsAt", w.path("resets_at").asText(null));

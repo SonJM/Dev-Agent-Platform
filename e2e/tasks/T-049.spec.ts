@@ -10,7 +10,7 @@ const BUNDLE_FORMAT = 'dev-agent-bundle';
 const BUNDLE_SKILL = 'qa-t049-bundle';
 const UI_SKILL = 'qa-t049-ui';
 const KIND = 'research';
-const EXPECTED_VERSION = '3.0.0-alpha.1';
+const EXPECTED_VERSION = '3.0.0-alpha.4';
 
 // Local paths in /api/system/** responses are replaced before screenshots (repo is public, 04 section 8).
 const PATH_RE = /[A-Za-z]:(?:\\|[\/])[^"]*?Dev_Agent-Platform/g;

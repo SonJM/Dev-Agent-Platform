@@ -1,7 +1,7 @@
 package io.github.forgestead.mcp;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import jakarta.annotation.PostConstruct;
 import io.github.forgestead.config.IssueProperties;
 import io.github.forgestead.config.McpProperties;
@@ -32,7 +32,7 @@ public class McpConfigService {
 
     private final McpProperties props;
     private final IssueProperties issueProps;
-    private final ObjectMapper json = new ObjectMapper();
+    private final ObjectMapper json = io.github.forgestead.config.JsonDefaults.mapper();
 
     private volatile Path configPath;
     private volatile List<String> tools = List.of();
@@ -83,7 +83,7 @@ public class McpConfigService {
             tools = t;
             configPath = file;
             log.info("사용자 정의 MCP 설정 생성 {} — servers={} tools={}", file, serverNames(), t.size());
-        } catch (IOException e) {
+        } catch (IOException | tools.jackson.core.JacksonException e) {
             log.error("사용자 정의 MCP 설정 파일 생성 실패: {}", e.toString());
             configPath = null;
         }

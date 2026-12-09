@@ -7,8 +7,8 @@ import io.github.forgestead.platform.PortHealth;
 import io.github.forgestead.issue.IssueEvent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.admin.SettingService;
 import io.github.forgestead.config.ClaudeProperties;
 import io.github.forgestead.config.IssueProperties;
@@ -75,7 +75,7 @@ public class ClaudeCliAgent implements CodingAgent {
     private final McpConfigService mcp;
     private final SettingService settings;
     private final int adminPort;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = io.github.forgestead.config.JsonDefaults.mapper();
     /** 세션 UUID → 실행 중 프로세스 (중단 요청 시 즉시 종료용). */
     private final Map<String, Process> running = new java.util.concurrent.ConcurrentHashMap<>();
     /** 실행 중인 세션의 모델·단계(대시보드 "지금 돌고 있는 모델" 표시용). 키는 Claude 세션 id. */
@@ -502,7 +502,7 @@ public class ClaudeCliAgent implements CodingAgent {
                 JsonNode ev;
                 try {
                     ev = mapper.readTree(line);
-                } catch (IOException parse) {
+                } catch (tools.jackson.core.JacksonException parse) {
                     continue;
                 }
                 try {
@@ -633,7 +633,7 @@ public class ClaudeCliAgent implements CodingAgent {
 
     private static String resultText(JsonNode content) {
         if (content.isTextual()) {
-            return content.asText();
+            return content.asString("");
         }
         StringBuilder sb = new StringBuilder();
         for (JsonNode c : content) {

@@ -1,7 +1,7 @@
 package io.github.forgestead.messenger.telegram;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.config.TelegramProperties;
 
 import java.io.IOException;
@@ -26,7 +26,7 @@ class TelegramHttpApi implements TelegramApi {
     static final int CONNECT_TIMEOUT_MS = 5_000;
     static final int MAX_DESCRIPTION_CHARS = 200;
     static final int MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = io.github.forgestead.config.JsonDefaults.mapper();
 
     /** 본문 수신 감시 타이머: 데몬 스레드 1개(호출마다 스레드를 만들지 않는다). 취소된 작업은 큐에서 바로 지운다. */
     private static final ScheduledThreadPoolExecutor WATCHDOG = newWatchdog();
@@ -128,7 +128,7 @@ class TelegramHttpApi implements TelegramApi {
         JsonNode root;
         try {
             root = JSON.readTree(body);
-        } catch (IOException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             root = null;
         }
         if (status == 200 && root != null && root.path("ok").asBoolean(false)) {

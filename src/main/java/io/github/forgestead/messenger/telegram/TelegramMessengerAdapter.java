@@ -1,6 +1,6 @@
 package io.github.forgestead.messenger.telegram;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.github.forgestead.config.TelegramProperties;
 import io.github.forgestead.messenger.Choice;
 import io.github.forgestead.messenger.IncomingMessage;
@@ -344,7 +344,7 @@ public class TelegramMessengerAdapter implements MessengerPort {
         p.put("limit", UPDATE_LIMIT);
         p.put("allowed_updates", List.of("message", "callback_query"));
         JsonNode result = api.call("getUpdates", p, Duration.ofSeconds(timeoutSeconds + HTTP_MARGIN_SECONDS));
-        return result.isArray() ? result : com.fasterxml.jackson.databind.node.MissingNode.getInstance();
+        return result.isArray() ? result : tools.jackson.databind.node.MissingNode.getInstance();
     }
 
     /** update 가 허용 대화의 사람이 직접 보낸 텍스트면 메시지로, 아니면 null(페어링 후보 확인은 항상). */
@@ -363,7 +363,7 @@ public class TelegramMessengerAdapter implements MessengerPort {
         }
         String name = senderName(msg.path("from"));
         OffsetDateTime at = Instant.ofEpochSecond(msg.path("date").asLong(0)).atZone(ZoneId.systemDefault()).toOffsetDateTime();
-        String body = msg.path("text").asText();
+        String body = msg.path("text").asString("");
         IncomingMessage input = acceptInputReply(msg, from, name, body, at);
         if (input != null) {
             return input;
@@ -376,7 +376,7 @@ public class TelegramMessengerAdapter implements MessengerPort {
             }
             body = cmd.forward();
         }
-        return new IncomingMessage(msg.path("message_id").asText(), from, name, body, at, null);
+        return new IncomingMessage(msg.path("message_id").asString(""), from, name, body, at, null);
     }
 
     /** 사용자가 친 / 명령의 답(알림이 아니므로 유형 끄기 대상 아님). 전송 실패는 수신을 막지 않는다 — 본문 없이 WARN. */
@@ -398,11 +398,11 @@ public class TelegramMessengerAdapter implements MessengerPort {
      */
     private JsonNode remember(JsonNode update) {
         JsonNode msg = update.path("message");
-        if (!msg.isObject() || !"private".equals(msg.path("chat").path("type").asText())
+        if (!msg.isObject() || !"private".equals(msg.path("chat").path("type").asString(""))
                 || !msg.path("text").isTextual() || msg.path("from").path("is_bot").asBoolean(false)) {
             return null;
         }
-        if (pairingCode != null && !isForwarded(msg) && pairingCode.equalsIgnoreCase(msg.path("text").asText().strip())) {
+        if (pairingCode != null && !isForwarded(msg) && pairingCode.equalsIgnoreCase(msg.path("text").asString("").strip())) {
             long chatId = msg.path("chat").path("id").asLong(Long.MIN_VALUE);
             if (chatId != Long.MIN_VALUE) {
                 OffsetDateTime at = Instant.ofEpochSecond(msg.path("date").asLong(0)).atZone(ZoneId.systemDefault()).toOffsetDateTime();
@@ -533,7 +533,7 @@ public class TelegramMessengerAdapter implements MessengerPort {
         }
         answerCallback(cb.path("id").asText(""));
         log.debug("Telegram callback accepted");
-        return new IncomingMessage(msg.path("message_id").asText(), from.path("id").asText(), senderName(from), "",
+        return new IncomingMessage(msg.path("message_id").asString(""), from.path("id").asString(""), senderName(from), "",
                 OffsetDateTime.now(), null, data);
     }
 
@@ -576,7 +576,7 @@ public class TelegramMessengerAdapter implements MessengerPort {
         if (inputId == null) {
             return null;
         }
-        return new IncomingMessage(msg.path("message_id").asText(), from, name, body, at, null, inputId);
+        return new IncomingMessage(msg.path("message_id").asString(""), from, name, body, at, null, inputId);
     }
 
     private JsonNode sendOne(String chunk, Map<String, Object> markup) {

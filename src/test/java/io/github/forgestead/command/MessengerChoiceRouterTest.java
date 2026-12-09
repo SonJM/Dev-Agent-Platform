@@ -273,7 +273,7 @@ class MessengerChoiceRouterTest {
         assertEquals("#4 abcd", labels.get(3));
         assertEquals("#5", labels.get(4));
         assertEquals("#6", labels.get(5));
-        new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(labels);   // 예외 없음
+        new tools.jackson.databind.ObjectMapper().writeValueAsString(labels);   // 예외 없음
     }
 
     @Test

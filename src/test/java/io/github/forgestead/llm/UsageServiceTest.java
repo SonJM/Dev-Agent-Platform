@@ -64,7 +64,7 @@ class UsageServiceTest {
 
     @Test
     void tc029_malformedCredentialsJsonHasFixedText() {
-        Exception e = new com.fasterxml.jackson.core.JsonParseException(null, "Unexpected character at " + SECRET_PATH);
+        Exception e = new tools.jackson.core.exc.StreamReadException(null, "Unexpected character at " + SECRET_PATH);
         String t = UsageService.planErrorText(e);
         assertNoPath(t);
         assertTrue(t.contains("형식 오류"), t);

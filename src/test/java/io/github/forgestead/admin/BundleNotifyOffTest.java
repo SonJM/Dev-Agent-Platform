@@ -1,7 +1,7 @@
 package io.github.forgestead.admin;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.config.IssueProperties;
 import io.github.forgestead.issue.IssueProjects;
 import io.github.forgestead.mcp.McpConfigService;
@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 class BundleNotifyOffTest {
 
     private static final String KEY = "messenger_notify_off";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = new tools.jackson.databind.json.JsonMapper();
 
     private final Map<String, String> store = new HashMap<>();
     private SettingService settings;

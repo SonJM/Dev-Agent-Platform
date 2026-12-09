@@ -1,7 +1,7 @@
 # 04. 프로젝트 구조 설계서
 
 > Dev Agent — 개인 개발 서버용 에이전트 운용 플랫폼으로의 전환(2.0)
-> 버전 0.27 · 2026-12-07 · 상태: Draft
+> 버전 0.28 · 2026-12-09 · 상태: Draft
 > 선행 문서: [02. 아키텍처 설계서](./02-architecture.md)
 
 코드 작업 규칙과 함정의 기준은 저장소 루트 `CLAUDE.md`다(개발 에이전트는 작업 전에 읽는다). 이 문서는 전환으로 바뀌는 구조와 실행·배포 정보만 적는다.
@@ -158,7 +158,9 @@ qa가 개발 PC(Windows)에서 앱을 띄울 때 쓴다. T-004에서 실제로 �
 2. 시드 명령(앱이 떠 있는 상태, 저장소 루트): `java -cp e2e/test-results/drv/BOOT-INF/lib/sqlite-jdbc-<버전>.jar e2e/seed/IssueSessions.java [--dry-run] [<db 파일>]`. DB 파일은 인자 → `QA_DB_PATH` → 기본 `e2e/test-results/qa-home/forgestead.db`. 성공하면 마지막 줄 `seed: 2613 rows, boundary 2`.
 3. qa 실행 형태: `qa-run.sh --e2e e2e --up "ISSUE_ENABLED=true GITHUB_API_URL=http://127.0.0.1:9 bash e2e/scripts/start-app.sh" --health http://127.0.0.1:8778/api/system/status --down "bash e2e/scripts/stop-app.sh" --seed "<시드 명령>" --grep "@task:T-041" --output <증거 폴더>`(전체 원문은 [T-050 qa 보고서](./tasks/results/T-050-e2e-sqlite-전환-qa.md) 「04 §8에 옮길 실행 방법」).
 
-**재기동 뒤 데이터 유지 확인**(T-049 qa, 2026-12-07 PM 결정): `start-app.sh`는 기동마다 DB 파일을 지우므로 「정지 → 같은 DB로 다시 기동」은 이 스크립트로 할 수 없다. 1차 실행(`start-app.sh`)이 끝나 정지한 뒤, 같은 값으로 **DB 삭제 줄만 뺀** 기동을 쓴다 — `e2e/test-results/` 아래(git 제외)에 `start-app.sh`를 복사해 `rm -f …forgestead.db…` 줄을 지운 보조 스크립트를 두고 `qa-run.sh --up`에 준다(T-049 qa는 `e2e/test-results/restart-app.sh`). 확인 항목: 1차에 넣은 데이터가 화면·API에 그대로, `/api/system/status`의 `version`, 설치 점검 「데이터베이스」가 정상·`sqlite <버전>`, 정지 뒤 `<작업 디렉터리>/forgestead.db-wal`이 없거나 0바이트. 보조 스크립트를 저장소에 넣을지(`start-app.sh`에 `QA_KEEP_DB=1` 같은 선택 추가)는 정하지 않았다 — 필요해지면 qa 유지 지시서로.
+**재기동 뒤 데이터 유지 확인**(T-049 qa, 2026-12-07 PM 결정): `start-app.sh`는 기동마다 DB 파일을 지우므로 「정지 → 같은 DB로 다시 기동」은 이 스크립트로 할 수 없다. 1차 실행(`start-app.sh`)이 끝나 정지한 뒤, 같은 값으로 **DB 삭제 줄만 뺀** 기동을 쓴다 — `e2e/test-results/` 아래(git 제외)에 `start-app.sh`를 복사해 `rm -f …forgestead.db…` 줄을 지운 보조 스크립트를 두고 `qa-run.sh --up`에 준다(T-049 qa는 `e2e/test-results/restart-app.sh`). 확인 항목: 1차에 넣은 데이터가 화면·API에 그대로, `/api/system/status`의 `version`, 설치 점검 「데이터베이스」가 정상·`sqlite <버전>`, 정지 뒤 `<작업 디렉터리>/forgestead.db-wal`이 없거나 0바이트. 보조 스크립트를 저장소에 넣을지(`start-app.sh`에 `QA_KEEP_DB=1` 같은 선택 추가)는 정하지 않았다 — 필요해지면 qa 유지 지시서로(T-051 qa도 같은 방식, 2026-12-09).
+
+**`.env` 읽기 확인**(T-051 qa 제안, 2026-12-09 PM 결정 — TC-044 ③): 작업 디렉터리의 `.env`(git 제외 — 저장소 루트·사용자 앱의 `.env`가 아니다)에 `start-app.sh`가 내보내지 않는 키 `ISSUE_ENABLED=true`를 넣고 기동한다. `/api/issues-projects`의 `enabled`가 true면 dotenv가 파일을 읽은 것이다. 실행 뒤 `false`로 되돌린다. 시험 코드는 `e2e/tasks/T-051.spec.ts`(`@task:T-051-env`).
 
 **스크린샷·보고서의 로컬 경로 가림**(T-029 qa 제안, 2026-11-27 PM 결정): 저장소가 공개라 스크린샷을 찍기 전에 브라우저 요청 가로채기로 `/api/system/**` 응답의 홈 경로를 `<repo>`로 바꾼다. `report.json`의 로컬 경로도 `<repo>`로 치환한다. 앱이 경로를 싣는 응답이 새로 보이면 이 목록에 더한다. 설치 점검 카드의 「작업 디렉터리」·「설정 파일」 안내도(「데이터베이스」는 파일 이름만 보인다) `/api/system/doctor` 응답이라 이 가림 대상이다(T-049 qa 지적, 2026-12-07 — 앱이 사용자 자신의 화면에 자기 경로를 보이는 것은 결함으로 보지 않는다). (`/api/usage`는 2.3.1부터 조회 실패 문구에 경로가 없어 대상에서 뺐다 — OI-43 해결, T-031)
 
@@ -228,3 +230,4 @@ qa가 개발 PC(Windows)에서 앱을 띄울 때 쓴다. T-004에서 실제로 �
 | 2026-12-04 | 0.25 | P-001 사용자 결정 반영: §1 구조(`web/` 폐기, `tools/`·`spike/native/`·라이선스 파일, jar 이름 변경 예정), §4 Spring Boot 4.1 목표·바닐라 화면·패키지 이름 규칙, §5 3.0.0 버전 계획(2.7.x만), §6 GitHub Actions 예정, §7 시험 빌드·검사 도구 |
 | 2026-12-07 | 0.26 | T-046 검수: §4 3.0.0 목표 Spring Boot 4.2.x(확정)·4.2 요구 사양·바뀌는 것 목록, §5 Boot 올림 버전을 2.7.x patch에서 `3.0.0-alpha.N`으로(DB 교체 뒤로 순서 변경, P-001 §3.7), §7 GraalVM 25 이상 |
 | 2026-12-07 | 0.27 | T-049·T-050 완료(모드 D): §4 계층(`JdbcClient` 저장소)·스키마 변경 규칙(`schema/00N_*.sql`), §5 jar 이름 `forgestead.jar`, §7 `DB_PATH`(옛 `DB_URL` 등은 읽지 않음), §8 SQLite 기준으로 갱신(작업 디렉터리·DB 초기화·종료·DB 접속, 세션 시드 드라이버·명령, 재기동 유지 확인 방법, 설치 점검 경로 가림). §9는 서버 2.7.x(PostgreSQL) 그대로 — OI-76 |
+| 2026-12-09 | 0.28 | T-051 qa 판정(모드 D·C): §8 `.env` 읽기 확인 방법(TC-044 ③) 추가 |

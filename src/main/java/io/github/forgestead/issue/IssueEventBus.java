@@ -1,6 +1,6 @@
 package io.github.forgestead.issue;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.github.forgestead.admin.SettingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,7 +30,7 @@ public class IssueEventBus {
     private static final int MAX_DETAIL = 20000;
 
     private final IssueEventMapper mapper;
-    private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper json = io.github.forgestead.config.JsonDefaults.mapper();
     private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
     /** SSE 전송 전용 스레드: 절전 중인 브라우저 소켓에 막혀도 Claude stdout 리더/스케줄러가 멈추지 않는다. */
     private final java.util.concurrent.ExecutorService sseExec = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
@@ -133,7 +133,7 @@ public class IssueEventBus {
         String payload;
         try {
             payload = json.writeValueAsString(toMap(e));
-        } catch (IOException ex) {
+        } catch (tools.jackson.core.JacksonException ex) {
             return;
         }
         final String id = String.valueOf(e.getId());

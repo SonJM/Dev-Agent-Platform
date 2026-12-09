@@ -1,6 +1,6 @@
 package io.github.forgestead.messenger.telegram;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
 import io.github.forgestead.config.TelegramProperties;
 import org.junit.jupiter.api.AfterEach;

@@ -7,7 +7,8 @@ Forgestead(2.7.4)의 실행 jar(`forgestead.jar`)에 들어가는 구성 요소�
 | group | artifact | 라이선스 |
 |---|---|---|
 | ch.qos.logback | logback-classic, logback-core | EPL-1.0 또는 LGPL-2.1 (이중, 확인 필요: POM에 표기 없음) |
-| com.fasterxml.jackson, .core, .datatype, .module | jackson-* | Apache-2.0 (core·bom POM 확인, datatype·module은 같은 BOM 소속 — 확인 필요) |
+| com.fasterxml.jackson.core | jackson-annotations | Apache-2.0 (POM 확인) |
+| tools.jackson, tools.jackson.core | jackson-bom, jackson-core, jackson-databind (3.1.8) | Apache-2.0 (POM 확인) |
 | com.zaxxer | HikariCP | Apache-2.0 (POM 확인) |
 | commons-codec | commons-codec | Apache-2.0 (확인 필요: POM에 표기 없음) |
 | commons-io | commons-io | Apache-2.0 (확인 필요: POM에 표기 없음) |
@@ -16,17 +17,16 @@ Forgestead(2.7.4)의 실행 jar(`forgestead.jar`)에 들어가는 구성 요소�
 | io.zonky.test | embedded-postgres | Apache-2.0 (POM 확인) |
 | io.zonky.test.postgres | embedded-postgres-binaries-* (darwin-amd64, darwin-arm64v8, linux-amd64, windows-amd64) | 래퍼 Apache-2.0 (POM 확인). 안에 묶인 PostgreSQL 16.4 바이너리는 아래 PostgreSQL License |
 | jakarta.annotation | jakarta.annotation-api | EPL-2.0 또는 GPL-2.0 with Classpath Exception (POM 확인) |
-| me.paulschwarz | spring-dotenv | MIT (POM 확인) |
+| me.paulschwarz | springboot4-dotenv, spring-dotenv (5.1.0) | MIT (POM 확인) |
 | org.apache.commons | commons-compress, commons-lang3 | Apache-2.0 (확인 필요: POM에 표기 없음) |
 | org.apache.logging.log4j | log4j-api, log4j-to-slf4j | Apache-2.0 (POM 확인) |
 | org.apache.tomcat.embed | tomcat-embed-core, -el, -websocket | Apache-2.0 (POM 확인) |
 | org.checkerframework | checker-qual | MIT (POM 확인) |
-| org.mybatis | mybatis, mybatis-spring | Apache-2.0 (확인 필요: 해당 POM에 표기 없음, 상위 POM은 Apache) |
-| org.mybatis.spring.boot | mybatis-spring-boot-starter, -autoconfigure | Apache-2.0 (확인 필요: 해당 POM에 표기 없음) |
 | org.postgresql | postgresql (JDBC) | BSD-2-Clause (POM 확인) |
 | org.slf4j | slf4j-api, jul-to-slf4j | MIT (확인 필요: POM에 표기 없음) |
 | org.springframework | spring-core 외 | Apache-2.0 (POM 확인) |
-| org.springframework.boot | spring-boot 외 starter | Apache-2.0 (POM 확인) |
+| org.springframework.boot | spring-boot 외 starter(webmvc·restclient 포함) | Apache-2.0 (POM 확인) |
+| org.jspecify | jspecify | Apache-2.0 (POM 확인) |
 | org.tukaani | xz | Public Domain (POM 확인) |
 | org.yaml | snakeyaml | Apache-2.0 (POM 확인) |
 
