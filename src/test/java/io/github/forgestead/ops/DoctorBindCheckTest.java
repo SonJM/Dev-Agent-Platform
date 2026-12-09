@@ -27,7 +27,7 @@ class DoctorBindCheckTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"  ", "0.0.0.0", "::", "192.168.0.10", "10.1.2.3", "8.8.8.8", "example.invalid", "my-pc",
+    @ValueSource(strings = {"  ", "0.0.0.0", "::", "192.0.2.10", "198.51.100.3", "203.0.113.8", "example.invalid", "my-pc",
             "999.1.1.1", "127.0.0.256", "127.0.0.300", "127.0.0.01", "::127.0.0.1", "::ffff:0.0.0.0", "localhost.", "::1%1"})
     void nonLoopbackWarns_TC050(String address) {
         Map<String, Object> c = Doctor.bindCheck(address);
