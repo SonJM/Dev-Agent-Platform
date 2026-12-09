@@ -416,7 +416,7 @@ window.UI = (() => {
         <a href="/platform.html" title="플랫폼" aria-label="플랫폼" class="${active==='platform'?'on':''}">${I.branch}<span class="nl">플랫폼</span> <span class="k">Alt+5</span></a>
       </nav>
       <div class="strip" id="strip">
-        <a class="chip" id="agentChip" href="/agent.html" title="에이전트 대시보드로 이동"><span class="dot"></span><span>에이전트 상태 확인 중…</span></a>
+        <a class="chip" id="agentChip" href="/agent.html" title="에이전트 상태 확인 중… · 에이전트 대시보드로 이동"><span class="dot"></span><span>에이전트 상태 확인 중…</span></a>
       </div>
       <div class="right" id="topRight">
         <a class="ver" id="verTag" href="/platform.html" title="Dev Agent 버전 — 플랫폼 > 시스템"></a>
@@ -434,7 +434,7 @@ window.UI = (() => {
     // 화면을 옮길 때 상태 칩이 "확인 중…" 으로 깜빡이지 않게 직전 값을 먼저 그린다(곧 서버 값으로 갱신)
     try {
       const c = JSON.parse(sessionStorage.getItem('da-chip') || 'null');
-      if (c) { $('agentChip').className = 'chip ' + c.k; $('agentChip').innerHTML = '<span class="dot"></span><span>' + esc(c.text) + '</span>' + (active === 'agent' ? '' : '<span style="opacity:.6">' + I.arrow + '</span>'); }
+      if (c) { $('agentChip').className = 'chip ' + c.k; $('agentChip').title = chipTitle(c.text); $('agentChip').innerHTML = '<span class="dot"></span><span>' + esc(c.text) + '</span>' + (active === 'agent' ? '' : '<span style="opacity:.6">' + I.arrow + '</span>'); }
     } catch (_) {}
     initNotices(active);
     initMaint();
@@ -448,6 +448,9 @@ window.UI = (() => {
     });
   }
 
+  /** 칩 title — 말줄임돼도 전체 문구를 볼 수 있게 항상 넣는다(속성에는 원문 그대로, esc 금지). */
+  function chipTitle(text) { return text + ' · 에이전트 대시보드로 이동'; }
+
   /** 상단 에이전트 상태 칩 갱신. overview = GET /api/agent/overview 응답. */
   function setAgentChip(ov, {link = true} = {}) {
     const c = $('agentChip'); if (!c) return;
@@ -460,6 +463,7 @@ window.UI = (() => {
       k = cls(ov.activeState); text = (busy ? '작업 중 · ' : '') + (KOR[ov.activeState] || ov.activeState) + (ov.activeRef ? ' · ' + ov.activeRef : '') + (n > 1 ? ' 외 ' + (n - 1) + '건' : '');
     }
     c.className = 'chip ' + k;
+    c.title = chipTitle(text);
     c.innerHTML = '<span class="dot"></span><span>' + esc(text) + '</span>' + (link ? '<span style="opacity:.6">' + I.arrow + '</span>' : '');
     if (ov) { try { sessionStorage.setItem('da-chip', JSON.stringify({ k, text })); } catch (_) {} }
     if (!link) { c.removeAttribute('href'); c.style.cursor = 'default'; }
